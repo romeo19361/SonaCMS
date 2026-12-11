@@ -4,6 +4,129 @@ All notable changes to SonaCMS are documented here.
 
 ---
 
+## [3.2] — 11 December 2026
+
+### Added
+
+- **Click labels on every link (`data-track`).** Links that SonaCMS outputs now
+  carry a plain-English label saying what was clicked, built automatically from
+  text the editor already typed. Nothing new to fill in:
+  - Button: `Book now Button Click`
+  - Card: `Seaview Cottage Card Click`
+  - Pricing card: `Full Member Pricing Click`
+  - Social icons: `Facebook Social Click`
+  - Download: `Membership Form.pdf Download`
+  - PDF "open the file" link: `Menu.pdf PDF Open`
+  - Linked image: `{caption or file name} Image Click`
+  - Author tile: `{author} Author Click`
+  - Blog list card: `{post title} Blog Click`
+  - Links typed in text: `{link text} Link Click`, or `File Click` for the
+    link-to-file tool
+
+  Text links in existing pages get labels too, with no re-save needed. Labels
+  are capped at 100 characters (Google Analytics' limit), trimming the name, not
+  the block type. A link that already has its own `data-track` keeps it.
+  Deliberately unlabelled: the navigation menu, feature tiles, lightbox and
+  gallery images, blog Newer/Older links, and anything inside an Embed block.
+
+  The label is just an HTML attribute, so any analytics tool can read it. On a
+  site with no analytics it does nothing.
+- **Google Analytics bridge (`js/track.js`).** On sites running Google
+  Analytics 4, each labelled click is sent to GA as a `track_click` event with
+  `link_label` (the label) and `link_url` (where it goes). This also counts
+  clicks GA misses on its own, such as phone (`tel:`) and email links. Without
+  GA on the page it does nothing and logs no errors. To use it, add GA's own tag
+  and then the bridge to your site's `<head>`:
+
+  ```html
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-XXXXXXXXXX');
+  </script>
+  <script defer src="/js/track.js"></script>
+  ```
+
+  Replace `G-XXXXXXXXXX` with your Measurement ID. To see the labels in GA's
+  reports, register `link_label` once as an event-scoped custom dimension in GA
+  admin (Admin → Custom definitions).
+- **Social icons block.** Round Facebook and Instagram icons linking to your
+  pages, aligned left, centre or right. Only `http(s)` links are output; they
+  open in a new tab with an accessible label.
+- **Button alignment.** Buttons can now be aligned centre or right as well as
+  left.
+- **Block links in forms.** A new optional `form_block_links` setting in
+  `config.php` drops any form submission containing a link (`http://`,
+  `https://`, `www.`, or HTML/forum link code), checked across every field.
+  Email addresses, phone numbers and bare site names like "gmail.com" are still
+  allowed. Contact-form spam nearly always carries a link; genuine enquiries
+  rarely need one.
+
+### Changed
+
+- **Pinned posts only lead on the blog page itself.** On a blog/news page
+  (e.g. `/news`) pinned posts still sit at the top. In feeds shown elsewhere,
+  such as "latest 3" on the homepage, posts are in plain date order, so an old
+  pinned post no longer takes a homepage slot. This is detected automatically;
+  a new optional fifth argument to `renderBlogList()` forces it either way. The
+  editor checkbox now reads "Pin to top of the blog page".
+
+### Fixed
+
+- The 2.6 entry below listed an "optional CAPTCHA hook". It was planned but
+  never shipped, and that line has been corrected. Form Guard's token, rate
+  limit, honeypot, blocklist and link blocking are the protections SonaCMS has.
+
+### Upgrade notes
+
+Replace `SonaCMS/app/` and `SonaCMS/vendor/` together, as always (new file:
+`SonaCMS/vendor/social-tool.js`), plus `inc/formHandler.php`. Add the new
+`js/track.js`. Add the social icon and button alignment styles to your frontend
+`css/styles.css`: if you haven't customised it, replace it; if you have, copy
+those rules from the new file into yours.
+
+No config changes are required. Optionally add to `config.php`:
+
+```php
+'form_block_links' => true,   // drop form submissions containing links
+```
+
+The Google Analytics bridge is only needed on sites that run GA; see above for
+the two lines to add to your `<head>`.
+
+---
+
+## [3.1] — 11 December 2026
+
+### Added
+
+- **Card block.** A new general-purpose card for the page editor: a picture,
+  a title, a description and an optional button. Built for accommodation
+  listings, but generic enough for services, team members, products or events.
+  - Add a link and the **whole card** is clickable; the button is a cue inside
+    that one link. Without a link the card is plain, with no button.
+  - Pictures are cropped to a fixed 4:3 shape and buttons sit at the bottom, so
+    a row of cards in a Columns block lines up even when the photos and
+    descriptions differ.
+  - Colours: the title and button use the site defaults, set once in CSS with
+    `--cms-card-title` and `--cms-card-button`. Any card can override either
+    one with a colour picker in the editor.
+  - Available to editors as well as the manager. Text is escaped, links are
+    limited to site paths, `http(s)`, `mailto:` and `tel:`, and pictures are
+    stored site-relative so cards survive a domain move.
+
+### Upgrade notes
+
+Replace `SonaCMS/app/` and `SonaCMS/vendor/` together, as always (new file:
+`SonaCMS/vendor/card-tool.js`). Add the card styles to your frontend
+`css/styles.css`: if you haven't customised it, replace it; if you have, copy
+the block that starts with `/* Card (custom CardTool)` from the new file into
+yours. No config changes required.
+
+---
+
 ## [3.0] — 12 October 2026
 
 SonaCMS is now free and open source under the MIT License. Use it for
@@ -118,9 +241,6 @@ and `inc/form-guard.php` are unchanged from 2.6.
 - **Per-IP rate limiting** on form submissions — a self-pruning flat-file store
   (no database) that blunts sustained, high-volume attacks. Always on; the limit
   is generous enough that a genuine visitor never trips it.
-- **Optional CAPTCHA hook**, config-gated and off by default, for sites that
-  want an extra layer. Portability is preserved — with no keys set, the built-in
-  defences carry the site.
 
 ### Fixed
 

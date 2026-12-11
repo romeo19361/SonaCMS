@@ -24,6 +24,9 @@
 //   contact_time  — honeypot (a hidden checkbox; must stay unticked)
 //   form_token    — anti-spam signed token (verified, never emailed)
 //
+// Optional config: 'form_blocklist' (drop submissions containing listed terms)
+// and 'form_block_links' (drop submissions containing links).
+//
 // NOTE ON THE HONEYPOT: the hidden anti-spam field is a CHECKBOX, not a text
 // input. Browser autofill and password managers fill hidden TEXT fields with
 // stray values (a town, an email) even with autocomplete="off" — which would
@@ -117,6 +120,31 @@ if (is_array($blocklist) && $blocklist) {
         if ($bad !== '' && strpos($haystack, $bad) !== false) {
             header('Location: ' . $redirect);
             exit;
+        }
+    }
+}
+
+// ─── Anti-spam layer 5: block links ──────────────────────────────────────
+// Optional. Drops any submission with a link in it: http://, https://, www.,
+// or HTML/BBCode link markup. Contact-form spam almost always carries a link;
+// genuine enquiries rarely need one. Email-address fields are skipped, so a
+// visitor's own address never trips it.
+//   config.php:  'form_block_links' => true,
+if (!empty($config['form_block_links'])) {
+    $linkPattern = '~(?:https?://|\bwww\.[a-z0-9-]|<a\s|\[url[\]=])~i';
+    foreach ($_POST as $key => $value) {
+        if (in_array($key, ['subject', 'redirect', 'contact_time', 'form_token'], true)) {
+            continue; // form plumbing, not visitor input
+        }
+        foreach ((array) $value as $v) {
+            $v = (string) $v;
+            if (filter_var(trim($v), FILTER_VALIDATE_EMAIL)) {
+                continue; // an email address, not a link
+            }
+            if (preg_match($linkPattern, $v)) {
+                header('Location: ' . $redirect);
+                exit;
+            }
         }
     }
 }

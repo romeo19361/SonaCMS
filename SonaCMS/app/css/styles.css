@@ -301,7 +301,9 @@ body.sona-admin {
 
 .cms-button-tool__styles {
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
+    margin-bottom: 8px;
 }
 
 .cms-button-tool__style-btn {
@@ -316,6 +318,62 @@ body.sona-admin {
 }
 
 .cms-button-tool__style-btn--active {
+    background: #1b7a8c;
+    color: #fff;
+    border-color: #1b7a8c;
+}
+
+/* Social icons block tool (in the Editor.js editing surface) */
+.cms-social-tool {
+    padding: 4px 0;
+}
+
+.cms-social-tool__row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+}
+
+.cms-social-tool__icon {
+    display: inline-flex;
+    flex: 0 0 22px;
+}
+
+.cms-social-tool__input {
+    flex: 1;
+    min-width: 0;
+    padding: 8px 10px;
+    border: 1px solid #cfd8da;
+    border-radius: 4px;
+    font-size: 0.95em;
+    font-family: inherit;
+}
+
+.cms-social-tool__input:focus {
+    outline: none;
+    border-color: #1b7a8c;
+}
+
+.cms-social-tool__align {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.cms-social-tool__align-btn {
+    cursor: pointer;
+    padding: 6px 14px;
+    border: 1px solid #cfd8da;
+    border-radius: 4px;
+    background: #fff;
+    font-size: 0.85em;
+    font-family: inherit;
+    color: #3d4e53;
+}
+
+.cms-social-tool__align-btn--active {
     background: #1b7a8c;
     color: #fff;
     border-color: #1b7a8c;
@@ -1568,6 +1626,152 @@ body.sona-admin {
     .sona-brand-logo { height: 56px; }
     .sona-top-bar__brand { gap: 10px; }
     .sona-top-bar__brand h2 { font-size: 1.1em; }
+}
+
+/* Card tool (editor) */
+.cms-card-tool {
+    padding: 6px 0;
+}
+
+.cms-card-tool__image {
+    margin-bottom: 10px;
+}
+
+.cms-card-tool__frame {
+    aspect-ratio: 4 / 3;         /* same shape as on the site */
+    max-width: 320px;
+    border-radius: 4px;
+    overflow: hidden;
+    background: #eef1f2;
+    margin-bottom: 8px;
+}
+
+.cms-card-tool__frame img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.cms-card-tool__image-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.cms-card-tool__pick,
+.cms-card-tool__remove {
+    padding: 7px 14px;
+    border: 1px solid #cfd8da;
+    border-radius: 4px;
+    background: #fff;
+    color: #3d4e53;
+    font-size: 0.85em;
+    cursor: pointer;
+}
+
+.cms-card-tool__pick:hover {
+    border-color: #1b7a8c;
+}
+
+.cms-card-tool__remove:hover {
+    border-color: #a23b2e;
+    color: #a23b2e;
+}
+
+.cms-card-tool__title,
+.cms-card-tool__text,
+.cms-card-tool__url {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid #cfd8da;
+    border-radius: 4px;
+    font-size: 0.9em;
+    font-family: inherit;
+    margin-bottom: 8px;
+}
+
+.cms-card-tool__title {
+    font-size: 1.1em;
+    font-weight: 700;
+}
+
+.cms-card-tool__title:focus,
+.cms-card-tool__text:focus,
+.cms-card-tool__url:focus,
+.cms-card-tool__button:focus {
+    outline: none;
+    border-color: #1b7a8c;
+}
+
+.cms-card-tool__newtab {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.82em;
+    color: #3d4e53;
+    margin-bottom: 8px;
+}
+
+/* The button-text field doubles as a live preview of the button */
+.cms-card-tool__button {
+    display: block;
+    width: auto;
+    min-width: 220px;
+    padding: 10px 20px;
+    border: 2px solid transparent;
+    border-radius: 4px;
+    color: #fff;
+    font-size: 0.9em;
+    font-weight: 600;
+    font-family: inherit;
+    margin-bottom: 8px;
+}
+
+.cms-card-tool__button::placeholder {
+    color: rgba(255, 255, 255, 0.7);
+}
+
+.cms-card-tool__colors {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    margin-top: 4px;
+}
+
+.cms-card-tool__color {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.82em;
+    color: #3d4e53;
+}
+
+.cms-card-tool__color label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+}
+
+.cms-card-tool__color input[type="color"] {
+    width: 40px;
+    height: 28px;
+    border: 1px solid #cfd8da;
+    border-radius: 4px;
+    padding: 2px;
+    cursor: pointer;
+    background: #fff;
+}
+
+.cms-card-tool__color input[type="color"]:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+.cms-card-tool__hint {
+    font-size: 0.78em;
+    color: #7a8a8e;
+    margin: 8px 0 0;
 }
 
 /* Inline PDF tool (editor) */

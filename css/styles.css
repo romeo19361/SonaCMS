@@ -1095,6 +1095,106 @@ a.cms-tile.cms-tile--link:hover {
     box-shadow: 0 12px 28px rgba(0, 0, 0, 0.14);
 }
 
+/* Card (custom CardTool) — picture, title, description, button. Generic:
+   listings, services, team, products. Put cards in a Columns block for a row.
+
+   Site-wide colours: set these two variables in your own CSS, e.g.
+       :root { --cms-card-title: #0b3d5c; --cms-card-button: #0b6e4f; }
+   A card given its own colour in the editor overrides them for that card. */
+.cms-card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    max-width: 480px;            /* a lone card shouldn't stretch the full page */
+    background: #ffffff;
+    border-radius: 6px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+    overflow: hidden;
+    color: inherit;
+}
+
+.cms-column > .cms-card {
+    max-width: none;             /* inside Columns, fill the column */
+}
+
+.cms-card__image {
+    aspect-ratio: 4 / 3;         /* every card's picture the same shape */
+    overflow: hidden;
+    background: #eef1f2;
+}
+
+.cms-card__image img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.cms-card__body {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    padding: 22px 24px 24px;
+}
+
+/* Scoped under .cms-card so the general content heading styles
+   (.cms-content h3) don't override the card's title. */
+.cms-card .cms-card__title {
+    margin: 0 0 10px;
+    font-size: 1.35em;
+    font-weight: 700;
+    line-height: 1.25;
+    color: var(--cms-card-title, #1d202b);
+}
+
+.cms-card .cms-card__text {
+    margin: 0 0 20px;
+    color: #444;
+    line-height: 1.5;
+}
+
+/* Button sits at the bottom so buttons line up across a row of cards. It's a
+   visual cue inside the card's single link, not a link of its own. */
+.cms-card__button {
+    align-self: flex-start;
+    margin-top: auto;
+    display: inline-block;
+    padding: 12px 28px;
+    font-size: 0.95em;
+    font-weight: 600;
+    border-radius: 4px;
+    background: var(--cms-card-button, #1d202b);
+    color: #ffffff;
+    transition: filter 0.15s ease;
+}
+
+/* Linked cards — the whole card is clickable. */
+a.cms-card,
+a.cms-card:hover,
+a.cms-card:visited {
+    text-decoration: none;
+    color: inherit;
+}
+
+a.cms-card.cms-card--link {
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    cursor: pointer;
+}
+
+a.cms-card.cms-card--link:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.14);
+}
+
+a.cms-card.cms-card--link:hover .cms-card__button {
+    filter: brightness(1.25);
+}
+
+a.cms-card.cms-card--link:focus-visible {
+    outline: 3px solid var(--cms-card-button, #1d202b);
+    outline-offset: 3px;
+}
+
 /* Pricing card (custom PricingCardTool). Sits inside a Columns block, two per
    row; stack two Columns blocks for four plans. Card, ribbon, header bar and
    accent bar styling are automatic; colours come from the block. */
@@ -1312,4 +1412,37 @@ a.cms-tile.cms-tile--link:hover {
     display: inline-block;
     margin-top: 6px;
     font-weight: 600;
+}
+
+/* Social icons (custom SocialTool) */
+.cms-block--social {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 32px;
+    margin: 1.5em 0;
+}
+.cms-social--left   { justify-content: flex-start; }
+.cms-social--center { justify-content: center; }
+.cms-social--right  { justify-content: flex-end; }
+
+.cms-social__link {
+    display: inline-flex;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    transition: transform 0.15s ease, opacity 0.15s ease;
+}
+.cms-social__link svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+.cms-social__link:hover {
+    transform: translateY(-2px);
+    opacity: 0.9;
+}
+.cms-social__link:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
 }

@@ -70,10 +70,11 @@ return [
     // This stops bots that POST straight to the handler without ever loading
     // the form (the spam the honeypot can't catch).
     //
-    // Forms added with the editor's Form block get the token automatically.
-    // If you have a hand-coded form that posts to /inc/formHandler.php some
-    // other way, test it before turning this on, or it will be dropped too.
-    'form_protection' => false,
+    // On by default. Forms added with the editor's Form block get the token
+    // automatically. If you have a hand-coded form that posts to
+    // /inc/formHandler.php some other way, test it: if its submissions don't
+    // arrive, set this to false (or add the token to that form).
+    'form_protection' => true,
 
     // Optional: a dedicated signing key. If omitted, a stable key is derived
     // automatically from existing config (zero-touch) — most sites can leave
@@ -86,4 +87,10 @@ return [
     // campaign with a stable give-away value. Keep terms distinctive to avoid
     // catching real messages.
     // 'form_blocklist' => ['robertrip'],
+
+    // Optional: drop any form submission containing a link (http://, https://,
+    // www., or HTML/forum link code), checked across every field. Email
+    // addresses and phone numbers are still allowed. Contact-form spam nearly
+    // always carries a link; genuine enquiries rarely need one.
+    // 'form_block_links' => true,
 ];

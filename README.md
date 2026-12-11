@@ -25,8 +25,9 @@ you have a complete, editable website.
 - Block-based page editor (Editor.js): headings, lists, quotes, images,
   galleries, video embeds, buttons, columns, forms, author tiles, code blocks,
   emoji, and text alignment
-- Layout blocks: full-width coloured sections, feature tiles, pricing cards,
-  and multi-column blog/news listings
+- Layout blocks: full-width coloured sections, cards (picture, title, text,
+  button — listings, services, anything), feature tiles, pricing cards, and
+  multi-column blog/news listings
 - Embeds: Google Maps and Facebook page feeds via a safe paste-a-URL pattern,
   plus a manager-only raw **Embed code** block for any third-party widget
 - Inline "link to a file" tool for PDFs and documents
@@ -106,4 +107,4 @@ Want a hand building, hosting or supporting a SonaCMS site? That's what
 
 ## Changelog
 
-See [CHANGELOG.md](CHANGELOG.md) for release history. Latest: **3.0**.
+See [CHANGELOG.md](CHANGELOG.md) for release history. Latest: **3.1**.

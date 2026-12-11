@@ -4,7 +4,8 @@
 
 /**
  * ButtonTool — custom Editor.js Block Tool for inserting a call-to-action
- * button with editable text, URL, and a primary/secondary style.
+ * button with editable text, URL, a primary/secondary style, and
+ * left/centre/right alignment.
  *
  * Written to replace the third-party editorjs-button (AnyButton) plugin,
  * whose blocks could not be removed once added. Because this is a standard
@@ -14,7 +15,13 @@
  *   tools: { button: ButtonTool }
  *
  * Saved block data shape:
- *   { "type": "button", "data": { "text": "Click me", "url": "https://…", "style": "primary" } }
+ *   { "type": "button", "data": { "text": "Click me", "url": "https://…",
+ *                                 "style": "primary", "align": "left" } }
+ *
+ * "align" is "left" (default), "center" or "right". Buttons saved before
+ * alignment existed have no "align" and load as "left", so nothing moves.
+ * The frontend renderer turns "center"/"right" into a cms-align-* class on
+ * the button's wrapper.
  */
 class ButtonTool {
     static get toolbox() {
@@ -34,9 +41,40 @@ class ButtonTool {
         this.data = {
             text: (data && data.text) ? data.text : '',
             url: (data && data.url) ? data.url : '',
-            style: (data && data.style === 'secondary') ? 'secondary' : 'primary'
+            style: (data && data.style === 'secondary') ? 'secondary' : 'primary',
+            align: (data && ['center', 'right'].includes(data.align)) ? data.align : 'left'
         };
         this.wrapper = null;
+    }
+
+    /**
+     * Build a row of toggle buttons (one active at a time) bound to
+     * this.data[key]. Reuses the existing style-button classes, so no
+     * admin CSS changes are needed.
+     */
+    makeToggleGroup(key, options) {
+        const wrap = document.createElement('div');
+        wrap.classList.add('cms-button-tool__styles');
+
+        options.forEach(({ value, label }) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.textContent = label;
+            btn.classList.add('cms-button-tool__style-btn');
+            if (this.data[key] === value) {
+                btn.classList.add('cms-button-tool__style-btn--active');
+            }
+            btn.addEventListener('click', () => {
+                this.data[key] = value;
+                wrap.querySelectorAll('.cms-button-tool__style-btn').forEach((b) => {
+                    b.classList.remove('cms-button-tool__style-btn--active');
+                });
+                btn.classList.add('cms-button-tool__style-btn--active');
+            });
+            wrap.appendChild(btn);
+        });
+
+        return wrap;
     }
 
     render() {
@@ -64,31 +102,22 @@ class ButtonTool {
         });
 
         // Style selector (primary / secondary)
-        const styleWrap = document.createElement('div');
-        styleWrap.classList.add('cms-button-tool__styles');
+        const styleWrap = this.makeToggleGroup('style', [
+            { value: 'primary',   label: 'Primary' },
+            { value: 'secondary', label: 'Secondary' }
+        ]);
 
-        ['primary', 'secondary'].forEach((styleName) => {
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.textContent = styleName.charAt(0).toUpperCase() + styleName.slice(1);
-            btn.classList.add('cms-button-tool__style-btn');
-            if (this.data.style === styleName) {
-                btn.classList.add('cms-button-tool__style-btn--active');
-            }
-            btn.addEventListener('click', () => {
-                this.data.style = styleName;
-                // Refresh active state on both buttons
-                styleWrap.querySelectorAll('.cms-button-tool__style-btn').forEach((b) => {
-                    b.classList.remove('cms-button-tool__style-btn--active');
-                });
-                btn.classList.add('cms-button-tool__style-btn--active');
-            });
-            styleWrap.appendChild(btn);
-        });
+        // Alignment selector (left / centre / right)
+        const alignWrap = this.makeToggleGroup('align', [
+            { value: 'left',   label: 'Left' },
+            { value: 'center', label: 'Centre' },
+            { value: 'right',  label: 'Right' }
+        ]);
 
         this.wrapper.appendChild(textInput);
         this.wrapper.appendChild(urlInput);
         this.wrapper.appendChild(styleWrap);
+        this.wrapper.appendChild(alignWrap);
 
         return this.wrapper;
     }
@@ -97,7 +126,8 @@ class ButtonTool {
         return {
             text: this.data.text.trim(),
             url: this.data.url.trim(),
-            style: this.data.style
+            style: this.data.style,
+            align: this.data.align
         };
     }
 

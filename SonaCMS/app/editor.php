@@ -322,9 +322,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         <label class="sona-checkbox-row" for="pinned">
             <input type="checkbox" id="pinned" name="pinned" value="1" <?php echo !empty($page['pinned']) ? 'checked' : ''; ?>>
-            Pin to top of blog lists
+            Pin to top of the blog page
         </label>
-        <p class="sona-hint">Keeps this post at the top of its blog/news list — on both the homepage feed and the full index — above the date-ordered posts. Only affects pages shown in a blog list (child pages of a blog parent); pinned posts are still ordered newest-first among themselves.</p>
+        <p class="sona-hint">Keeps this post at the top of its blog/news page, above the date-ordered posts. On the homepage feed, posts stay in date order. Only affects child pages of a blog parent; pinned posts are still ordered newest-first among themselves.</p>
 
         <label class="sona-label" for="status">Status</label>
         <select class="sona-select" id="status" name="status">
@@ -354,11 +354,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <script src="../vendor/facebook-tool.js"></script>
 <script src="../vendor/tile-tool.js"></script>
 <script src="../vendor/pricing-tool.js"></script>
+<script src="../vendor/card-tool.js"></script>
 <script src="../vendor/filelink-tool.js"></script>
 <script src="../vendor/embed-tool.js"></script>
 <script src="../vendor/pdf-tool.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@calumk/editorjs-columns@0.3.2"></script>
 <script src="../vendor/button-tool.js"></script>
+<script src="../vendor/social-tool.js"></script>
 <script src="../vendor/form-tool.js"></script>
 <script src="../vendor/author-tool.js"></script>
 <script src="../vendor/alignment-tune.js"></script>
@@ -429,9 +431,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         facebook: { class: FacebookTool },
         tile: { class: TileTool },
         pricing: { class: PricingCardTool },
+        card: { class: CardTool },
         filelink: { class: FileLinkTool },
         video: VideoEmbedTool,
         button: ButtonTool,
+        social: SocialTool,
         form: FormTool,
         author: AuthorTool,
         code: CodeTool,
@@ -468,6 +472,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             facebook: { class: FacebookTool },
             tile: { class: TileTool },
             pricing: { class: PricingCardTool },
+            card: { class: CardTool },
             filelink: { class: FileLinkTool },
             columns: {
                 class: editorjsColumns,
@@ -478,6 +483,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             },
             video: VideoEmbedTool,
             button: ButtonTool,
+            social: SocialTool,
             form: FormTool,
             author: AuthorTool,
             code: CodeTool,

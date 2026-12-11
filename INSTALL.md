@@ -42,7 +42,8 @@ your-web-root/
 │   ├── navigationA.css    ← navigation + header layout
 │   └── forms.css          ← frontend form styles
 ├── js/
-│   └── lightbox.js        ← frontend lightbox for enlargeable images
+│   ├── lightbox.js        ← frontend lightbox for enlargeable images
+│   └── track.js           ← optional Google Analytics bridge for click labels
 ├── images/
 │   └── SonaCMS_logo.png
 ├── inc/                   ← developer-editable frontend files
@@ -66,9 +67,14 @@ your-web-root/
     │   └── css/styles.css ← admin styles
     └── vendor/            ← third-party + custom editor tools
         ├── PHPMailer/     ← SMTP sending
-        ├── button-tool.js, form-tool.js, author-tool.js
-        ├── video-embed-tool.js, emoji-inline-tool.js
+        ├── button-tool.js, card-tool.js, social-tool.js
+        ├── form-tool.js, author-tool.js, video-embed-tool.js
+        └── …and the other editor tools
 ```
+
+The package root also holds `LICENSE` (MIT), `THIRD-PARTY-LICENSES.md`,
+`CHANGELOG.md`, and `DEV-SITE-PASSWORD.md` (a guide to password-protecting a
+site while it's in development).
 
 SonaCMS can be installed at the domain root or in a subdirectory — it
 resolves its own paths, so no hard-coded URLs need changing.
@@ -154,6 +160,10 @@ return [
     // attribute content to the correct domain.
     'site_url'            => 'https://www.yoursite.com',
 
+    // Your site's local timezone, used for all dates (activity log, publish
+    // dates). A PHP timezone name, e.g. 'Australia/Sydney'. Defaults to UTC.
+    'timezone'            => 'Australia/Sydney',
+
     'admin_username'      => 'admin',
     'admin_email'         => 'you@example.com',
     'admin_password_hash' => '...',  // see below — do NOT store a plain password
@@ -168,6 +178,11 @@ return [
     'smtp_pass'           => 'secure-password',
     'smtp_from'           => 'noreply@example.com',
     'smtp_from_name'      => 'Your Website',
+
+    // Form spam protection (see "Forms" below).
+    'form_protection'     => true,   // Form Guard token check (on by default)
+    // 'form_blocklist'   => ['robertrip', 'spam-domain.com'],  // optional
+    // 'form_block_links' => true,   // optional: drop submissions with links
 ];
 ```
 
@@ -190,7 +205,7 @@ server.
 
 SonaCMS is free and open source under the [MIT License](LICENSE). Use it for
 anything, commercial sites included, with no license fee and nothing to
-register. Third-party components keep their own licenses — see
+register. Third-party components keep their own licenses; see
 [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md).
 
 Upgrading from 2.x? Any old `licensed` / `licensee_name` lines in your
@@ -256,7 +271,8 @@ add content blocks:
 - **Gallery** — multiple images shown as a responsive grid; clicking one opens a
   lightbox with next/previous navigation through the set
 - **Video** — paste a YouTube or Vimeo link
-- **Button** — a call-to-action with primary / secondary styling
+- **Button** — a call-to-action with primary / secondary styling, aligned
+  left, centre or right
 - **Columns** — multi-column layouts (other blocks can be nested inside)
 - **Form** — inserts any form file from `/forms/`
 - **Author** — inserts an author tile (managed under **Authors**)
@@ -271,6 +287,13 @@ add content blocks:
 - **Pricing Card** — a membership/pricing plan card with a coloured header,
   optional corner ribbon, price, checkmark feature list, and button; place two
   per row in a Columns block (stack two rows for four plans)
+- **Card** — a general-purpose card: picture, title, description and an
+  optional button. Add a link and the whole card becomes clickable. Pictures
+  are cropped to the same 4:3 shape, so a row of cards lines up. Use it for
+  accommodation listings, services, team members, products — anything. Place
+  two or three in a Columns block for a row (see **Cards** below)
+- **Social icons** — round Facebook and Instagram icons linking to your pages,
+  aligned left, centre or right
 - **Google Map** — embed a map (Share → Embed a map → Copy HTML in Google Maps)
 - **Facebook Feed** — embed a Facebook page feed by pasting the page URL
 - **Embed code** (manager only) — paste a third-party widget snippet (e.g. a
@@ -318,6 +341,11 @@ Pages can also optionally display their **publish date** on the frontend — tic
 "Show publish date on the page" beneath the Date field. It shows in a readable
 long format and is ideal for blog posts and news. Off by default.
 
+Blog posts can also be **pinned**: tick "Pin to top of the blog page" and the
+post sits at the top of its blog/news page, above the date-ordered posts.
+Feeds shown elsewhere, such as the latest posts on the homepage, stay in plain
+date order.
+
 ### Hero banners
 
 Each page has optional **Hero Image**, **Hero Title**, and **Hero Subtitle**
@@ -325,6 +353,28 @@ fields (below the page settings, above the content editor). When a hero image
 is set, it displays as a full-width banner at the top of the page with the
 title and subtitle overlaid. Leave the image blank for no banner. The ideal
 image size depends on your frontend design — a wide landscape image works best.
+
+### Cards
+
+Each card has a picture, a title, a description, and an optional link and
+button. With a link, the **whole card** is clickable and the button shows at the
+bottom; without one, the card is plain and has no button. A card needs a title
+to appear.
+
+**Colours.** By default card titles and buttons use the site's colours. To
+change them for every card on the site, add this to your own CSS (for example
+`css/styles.css`):
+
+```css
+:root {
+    --cms-card-title: #0b3d5c;   /* card title text */
+    --cms-card-button: #0b6e4f;  /* card button */
+}
+```
+
+To give one card its own colours, tick **Title colour** or **Button colour** in
+that card and pick a colour. Unticked means "use the site default", so a later
+site-wide change still reaches those cards.
 
 ### Authors
 
@@ -337,8 +387,30 @@ references them.
 
 Any `.php` file placed in `/forms/` automatically appears in the editor's
 Form block. Forms post to `/inc/formHandler.php`, which emails all submitted
-fields to your configured recipient, includes spam (honeypot) protection, and
-redirects to the form's `redirect` value. A `contact.php` example is included.
+fields to your configured recipient and redirects to the form's `redirect`
+value. A `contact.php` example is included.
+
+**Spam protection** is built in, with no third-party service or account:
+
+- **Honeypot** — a hidden checkbox that bots tick and people never see. Always on.
+- **Rate limit** — each visitor's IP address can send a limited number of
+  submissions in a short window. Always on, and generous enough that a real
+  visitor never notices.
+- **Form Guard** (`'form_protection' => true`, on by default) — every form
+  carries a signed token, added automatically when the page is built, so bots
+  that post straight to the handler without loading the page are dropped.
+  Forms added with the Form block get the token automatically. If a hand-coded
+  form's submissions don't arrive, set this to `false`.
+- **Blocklist** (`'form_blocklist' => ['term', …]`) — drops any submission
+  containing a listed word or domain, in any field. Handy against a spam
+  campaign that repeats the same name or domain.
+- **Block links** (`'form_block_links' => true`) — drops any submission
+  containing a link (`http://`, `https://`, `www.`, or link code). People's own
+  email addresses and phone numbers are still allowed.
+
+Dropped submissions fail silently: the sender sees the normal thank-you page
+and you receive nothing, so spammers learn nothing. The trade-off is that a
+real visitor who pastes a link won't know their message was dropped.
 
 ### Files
 
@@ -370,6 +442,57 @@ User accounts, the activity log, and edit markers are stored as flat files
 under `assets/content/` and are created automatically — no setup needed beyond
 that folder being writable (which it already is if pages save).
 
+### Analytics and click tracking
+
+SonaCMS labels the links it outputs with a plain-English `data-track`
+attribute, so your analytics can tell you **what** was clicked, not just where
+it went. Labels are created automatically from text you've already typed;
+there's nothing extra to fill in. For example:
+
+| Block | Example label |
+|-------|---------------|
+| Button | `Telephone the Club Button Click` |
+| Card | `Seaview Cottage Card Click` |
+| Pricing card | `Full Member Pricing Click` |
+| Social icons | `Facebook Social Click` |
+| Download | `Membership Form.pdf Download` |
+| PDF "open" link | `Menu.pdf PDF Open` |
+| Linked image | `{caption or file name} Image Click` |
+| Author tile | `{author} Author Click` |
+| Blog list card | `{post title} Blog Click` |
+| Link in text | `{link text} Link Click` (`File Click` for Link to file) |
+
+Labels are at most 100 characters. The navigation menu, feature tiles,
+lightbox and gallery images, and anything inside an Embed block are
+deliberately not labelled. If you hand-add your own `data-track` to a link,
+SonaCMS leaves it alone.
+
+The attribute does nothing on its own, so it's harmless on a site with no
+analytics. Any analytics tool that reads `data-track` can use it.
+
+**Google Analytics 4.** SonaCMS includes a small bridge, `js/track.js`, that
+sends each labelled click to GA as a `track_click` event, with the label in
+`link_label` and the destination in `link_url`. It also counts clicks GA
+doesn't record by itself, such as phone (`tel:`) and email links. Add GA's own
+tag and the bridge to your template's `<head>` (replace `G-XXXXXXXXXX` with
+your Measurement ID, in both places):
+
+```html
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-XXXXXXXXXX');
+</script>
+<script defer src="/js/track.js"></script>
+```
+
+Then, once, in GA: **Admin → Custom definitions → Create custom dimension**,
+scope **Event**, parameter **`link_label`**. Without this step the events
+still arrive, but the labels won't appear in GA's reports. Without GA on the
+page, `track.js` does nothing and logs no errors.
+
 ---
 
 ## 7. Verify clean URLs
@@ -394,6 +517,7 @@ These files are yours to edit and **survive CMS upgrades**:
   block automatically
 - `css/*.css` — all frontend styling
 - `js/lightbox.js` — frontend lightbox behaviour
+- `js/track.js` — the Google Analytics bridge (optional)
 - `SonaCMS/config.php` — configuration
 
 Everything inside `SonaCMS/app/` and `SonaCMS/vendor/` is core and may be
@@ -418,17 +542,25 @@ no dump to run, no special tooling. Your entire site is just files on disk, so
 **a backup is a copy of the folder.**
 
 **The easy way — one-click backup.** Log in as the manager and open **Backup**
-in the admin. It downloads a complete zip of the whole site — pages, uploads,
-settings, and the CMS itself — with a plain-English restore guide included. Keep
-that zip somewhere safe (ideally off the server), and you have a full backup any
-developer can restore by unzipping onto any PHP host.
+in the admin. It downloads a zip of the whole site — pages, uploads and the CMS
+itself — with a plain-English restore guide included. Keep that zip somewhere
+safe (ideally off the server), and any developer can restore it by unzipping
+onto any PHP host.
+
+The zip deliberately **leaves out `SonaCMS/config.php`**, because that file
+holds your passwords and keys (admin login, SMTP and any API keys). That makes
+the backup safe to store or email. On restore, rename `config-sample.php` to
+`config.php` and fill in your settings again; the included `HANDOVER.txt`
+walks through it. Keep your credentials in a password manager so that step is
+quick.
 
 If you'd rather back up manually or on a schedule, the folders that matter are:
 
 - `assets/content/` — your pages, authors, user accounts, and activity log (the
   irreplaceable data)
 - `assets/images/uploads/` and `assets/files/uploads/` — uploaded media
-- `SonaCMS/config.php` — your configuration
+- `SonaCMS/config.php` — your configuration (it holds passwords and keys, so
+  store any copy of it securely)
 
 The core code (`SonaCMS/app/` and `SonaCMS/vendor/`) can always be re-downloaded
 from the release, so you don't strictly need to back it up — though copying the

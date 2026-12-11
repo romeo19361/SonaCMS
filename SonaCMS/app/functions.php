@@ -288,6 +288,19 @@ if (!defined('SONA_FUNCTIONS_LOADED')) {
     }
 
     /**
+     * Returns the inline SVG for a social network icon (matches social-tool.js).
+     * Unknown keys return an empty string. Colours are the networks' own.
+     */
+    function sonaSocialIcon(string $key): string
+    {
+        static $icons = [
+            'facebook'  => '<svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><circle cx="20" cy="20" r="20" fill="#1877F2"/><path fill="#fff" d="M22 39.7V23h4.6l.7-5H22v-3c0-1.5.6-2.5 2.7-2.5h2.7V8.1c-.6-.1-2.2-.2-3.9-.2-4.4 0-6.6 2.6-6.6 7V18h-4.1v5H17v16.7z"/></svg>',
+            'instagram' => '<svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><circle cx="20" cy="20" r="20" fill="#E1306C"/><rect x="11" y="11" width="18" height="18" rx="5.5" fill="none" stroke="#fff" stroke-width="2.4"/><circle cx="20" cy="20" r="4.4" fill="none" stroke="#fff" stroke-width="2.4"/><circle cx="25.4" cy="14.6" r="1.4" fill="#fff"/></svg>',
+        ];
+        return $icons[$key] ?? '';
+    }
+
+    /**
      * Returns an inline SVG for a curated tile icon (matches tile-tool.js).
      * Unknown keys fall back to 'star'. Colour is inherited via currentColor.
      */
@@ -317,6 +330,61 @@ if (!defined('SONA_FUNCTIONS_LOADED')) {
         ];
         $inner = $icons[$key] ?? $icons['star'];
         return '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">' . $inner . '</svg>';
+    }
+
+    /**
+     * Build a data-track="…" attribute for an outgoing link: a plain-English
+     * label ("Book now Button Click") that analytics can read — Tecky Stats,
+     * the GA bridge in /js/track.js, or anything else. Inert when unused.
+     *
+     * The label is cleaned (tags stripped, entities decoded, whitespace
+     * collapsed), capped at 100 characters (GA4's limit for a parameter value)
+     * and escaped once for the attribute.
+     *
+     * @param string $name  The visible name (button text, title, file name…). May be ''.
+     * @param string $kind  What kind of link it is, e.g. "Button Click".
+     * @return string        ' data-track="…"' (with a leading space).
+     */
+    function sonaTrackAttr(string $name, string $kind): string
+    {
+        $name = html_entity_decode(strip_tags($name), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $name = trim(preg_replace('/\s+/u', ' ', $name));
+        // Trim the NAME, never the kind, so "… Button Click" always survives.
+        $room = 100 - strlen($kind) - 1;
+        if (function_exists('mb_strlen') && mb_strlen($name, 'UTF-8') > $room) {
+            $name = rtrim(mb_substr($name, 0, $room, 'UTF-8'));
+        } elseif (!function_exists('mb_strlen') && strlen($name) > $room) {
+            $name = rtrim(substr($name, 0, $room));
+        }
+        $label = trim($name . ' ' . $kind);
+        return ' data-track="' . htmlspecialchars($label, ENT_QUOTES, 'UTF-8') . '"';
+    }
+
+    /**
+     * Add data-track labels to the links inside a text block's HTML
+     * (paragraphs, headings, list items, quotes), labelled from the link
+     * text: "{text} Link Click", or "{text} File Click" for the
+     * link-to-file tool (class cms-filelink). Done at render time, so links
+     * in pages saved before this feature get labels without a re-save.
+     * A link that already carries data-track is left exactly as it is.
+     */
+    function sonaTrackInlineLinks(string $html): string
+    {
+        if (stripos($html, '<a') === false) {
+            return $html;
+        }
+        return preg_replace_callback(
+            '~<a\b([^>]*)>(.*?)</a>~is',
+            function ($m) {
+                if (stripos($m[1], 'data-track') !== false) {
+                    return $m[0];
+                }
+                $kind = preg_match('~class\s*=\s*["\'][^"\']*\bcms-filelink\b~i', $m[1])
+                    ? 'File Click' : 'Link Click';
+                return '<a' . $m[1] . sonaTrackAttr($m[2], $kind) . '>' . $m[2] . '</a>';
+            },
+            $html
+        );
     }
 
     /**
@@ -399,7 +467,7 @@ if (!defined('SONA_FUNCTIONS_LOADED')) {
                     break;
 
                 case 'paragraph':
-                    $html .= '<p' . $alignClass . '>' . ($d['text'] ?? '') . '</p>';
+                    $html .= '<p' . $alignClass . '>' . sonaTrackInlineLinks($d['text'] ?? '') . '</p>';
                     break;
 
                 case 'header':
@@ -408,7 +476,7 @@ if (!defined('SONA_FUNCTIONS_LOADED')) {
                     // Editor.js already HTML-encodes its text and may include
                     // inline formatting tags (<b>, <i>, <a>). Output as-is rather
                     // than re-escaping, which would double-encode entities (& -> &amp;).
-                    $html .= "<h{$level}{$alignClass}>" . ($d['text'] ?? '') . "</h{$level}>";
+                    $html .= "<h{$level}{$alignClass}>" . sonaTrackInlineLinks($d['text'] ?? '') . "</h{$level}>";
                     break;
 
                 case 'list':
@@ -417,7 +485,7 @@ if (!defined('SONA_FUNCTIONS_LOADED')) {
                     foreach ($d['items'] ?? [] as $item) {
                         // Items may be plain strings or nested objects depending on list version
                         $text = is_array($item) ? ($item['content'] ?? '') : $item;
-                        $html .= '<li>' . $text . '</li>';
+                        $html .= '<li>' . sonaTrackInlineLinks((string) $text) . '</li>';
                     }
                     $html .= "</{$style}>";
                     break;
@@ -425,9 +493,9 @@ if (!defined('SONA_FUNCTIONS_LOADED')) {
                 case 'quote':
                     $caption = $d['caption'] ?? '';
                     $html .= '<blockquote>';
-                    $html .= '<p>' . ($d['text'] ?? '') . '</p>';
+                    $html .= '<p>' . sonaTrackInlineLinks($d['text'] ?? '') . '</p>';
                     if ($caption !== '') {
-                        $html .= '<cite>' . $caption . '</cite>';
+                        $html .= '<cite>' . sonaTrackInlineLinks($caption) . '</cite>';
                     }
                     $html .= '</blockquote>';
                     break;
@@ -450,7 +518,8 @@ if (!defined('SONA_FUNCTIONS_LOADED')) {
                             // is a security must whenever target="_blank" is used.
                             $newTab = !isset($d['newTab']) || $d['newTab'] === true;
                             $attrs = $newTab ? ' target="_blank" rel="noopener"' : '';
-                            $inner = '<a href="' . $linkUrl . '"' . $attrs . '>' . $imgTag . '</a>';
+                            $imgName = $caption !== '' ? $caption : basename(parse_url($d['file']['url'] ?? '', PHP_URL_PATH) ?: '');
+                            $inner = '<a href="' . $linkUrl . '"' . $attrs . sonaTrackAttr($imgName, 'Image Click') . '>' . $imgTag . '</a>';
                         } elseif ($mode === 'lightbox') {
                             $capAttr = $captionAlt !== '' ? ' data-caption="' . $captionAlt . '"' : '';
                             $inner = '<a href="' . $url . '" class="cms-lightbox" data-lightbox="1"' . $capAttr . '>' . $imgTag . '</a>';
@@ -535,7 +604,7 @@ if (!defined('SONA_FUNCTIONS_LOADED')) {
                         $metaHtml = $meta !== '' ? ' <span class="cms-download__meta">(' . htmlspecialchars($meta) . ')</span>' : '';
 
                         $html .= '<div class="cms-block cms-block--download">'
-                            . '<a class="cms-download" href="' . $fileUrl . '" download>'
+                            . '<a class="cms-download" href="' . $fileUrl . '" download' . sonaTrackAttr($d['name'] ?? '', 'Download') . '>'
                             . '<span class="cms-download__icon" aria-hidden="true">&#8681;</span>'
                             . '<span class="cms-download__text">' . $linkText . $metaHtml . '</span>'
                             . '</a></div>';
@@ -659,6 +728,78 @@ if (!defined('SONA_FUNCTIONS_LOADED')) {
                     $html .= '</' . $tag . '>';
                     break;
 
+                case 'card':
+                    // General-purpose card: picture, title, description, button.
+                    // With a link, the WHOLE card is the link and the button is
+                    // a visual cue inside it (a <span>, never a second link).
+                    // A card with no title isn't output at all.
+                    $cTitle = trim((string) ($d['title'] ?? ''));
+                    if ($cTitle === '') {
+                        break;
+                    }
+                    $cText = trim((string) ($d['text'] ?? ''));
+                    $cBtn  = trim((string) ($d['buttonText'] ?? ''));
+
+                    // Picture — domain-independent (strip any stored scheme+host
+                    // to a site-relative path), and only relative or http(s).
+                    $cImg = trim((string) ($d['image'] ?? ''));
+                    if ($cImg !== '' && preg_match('#^https?://[^/]+(/.*)$#i', $cImg, $cim)) {
+                        $cImg = $cim[1];
+                    }
+                    if ($cImg !== '' && !preg_match('#^/#', $cImg) && !preg_match('#^https?://#i', $cImg)) {
+                        $cImg = '';
+                    }
+
+                    // Link — same rules as tiles: site-relative path or a safe
+                    // scheme only (blocks javascript: etc.).
+                    $cUrl = trim((string) ($d['url'] ?? ''));
+                    $cUrlOk = $cUrl !== '' && (
+                            preg_match('#^/[^/]#', $cUrl) || $cUrl === '/'
+                            || preg_match('#^https?://#i', $cUrl)
+                            || preg_match('#^mailto:#i', $cUrl)
+                            || preg_match('#^tel:#i', $cUrl)
+                        );
+
+                    // Per-card colour overrides set the CSS variables inline;
+                    // without them the site-wide defaults in the stylesheet apply.
+                    $cVars = '';
+                    foreach (['titleColor' => '--cms-card-title', 'buttonColor' => '--cms-card-button'] as $key => $var) {
+                        $hex = $d[$key] ?? '';
+                        if (is_string($hex) && preg_match('/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/', $hex)) {
+                            $cVars .= $var . ':' . $hex . ';';
+                        }
+                    }
+
+                    $cTag  = $cUrlOk ? 'a' : 'div';
+                    $cAttr = ' class="cms-card' . ($cUrlOk ? ' cms-card--link' : '') . '"';
+                    if ($cUrlOk) {
+                        $cAttr .= ' href="' . htmlspecialchars($cUrl, ENT_QUOTES) . '"';
+                        if (!empty($d['newTab'])) {
+                            $cAttr .= ' target="_blank" rel="noopener"';
+                        }
+                        $cAttr .= sonaTrackAttr($cTitle, 'Card Click');
+                    }
+                    if ($cVars !== '') {
+                        $cAttr .= ' style="' . htmlspecialchars($cVars, ENT_QUOTES) . '"';
+                    }
+
+                    $html .= '<' . $cTag . $cAttr . '>';
+                    if ($cImg !== '') {
+                        $html .= '<div class="cms-card__image"><img src="' . htmlspecialchars($cImg, ENT_QUOTES)
+                            . '" alt="' . htmlspecialchars($cTitle, ENT_QUOTES) . '" loading="lazy"></div>';
+                    }
+                    $html .= '<div class="cms-card__body">';
+                    $html .= '<h3 class="cms-card__title">' . htmlspecialchars($cTitle) . '</h3>';
+                    if ($cText !== '') {
+                        $html .= '<p class="cms-card__text">' . nl2br(htmlspecialchars($cText)) . '</p>';
+                    }
+                    if ($cUrlOk && $cBtn !== '') {
+                        $html .= '<span class="cms-card__button">' . htmlspecialchars($cBtn) . '</span>';
+                    }
+                    $html .= '</div>';
+                    $html .= '</' . $cTag . '>';
+                    break;
+
                 case 'pricing':
                     $pPlan   = trim($d['plan'] ?? '');
                     $pRibbon = trim($d['ribbon'] ?? '');
@@ -727,7 +868,7 @@ if (!defined('SONA_FUNCTIONS_LOADED')) {
                     // Button
                     if ($pBtnText !== '' && $pBtnOk) {
                         $target = !empty($d['newTab']) ? ' target="_blank" rel="noopener"' : '';
-                        $html .= '<a class="cms-pricing__button" href="' . htmlspecialchars($pBtnUrl, ENT_QUOTES) . '"' . $target . '>'
+                        $html .= '<a class="cms-pricing__button" href="' . htmlspecialchars($pBtnUrl, ENT_QUOTES) . '"' . $target . sonaTrackAttr($pPlan, 'Pricing Click') . '>'
                             . htmlspecialchars($pBtnText) . '</a>';
                     }
 
@@ -761,7 +902,7 @@ if (!defined('SONA_FUNCTIONS_LOADED')) {
                             . 'type="application/pdf" style="width:100%;height:' . $pdfH . 'px;">'
                             . '<div class="cms-pdf__fallback">'
                             . '<p>This PDF can&rsquo;t be shown inline on your device.</p>'
-                            . '<a class="cms-pdf__link" href="' . $pdfSafe . '" target="_blank" rel="noopener">'
+                            . '<a class="cms-pdf__link" href="' . $pdfSafe . '" target="_blank" rel="noopener"' . sonaTrackAttr($d['name'] ?? '', 'PDF Open') . '>'
                             . 'Open ' . $pdfName . ' &rarr;</a>'
                             . '</div>'
                             . '</object></div>';
@@ -783,10 +924,37 @@ if (!defined('SONA_FUNCTIONS_LOADED')) {
                     $text  = htmlspecialchars($d['text'] ?? '');
                     $url   = htmlspecialchars($d['url'] ?? '#');
                     $style = (($d['style'] ?? 'primary') === 'secondary') ? 'secondary' : 'primary';
+                    $align = in_array($d['align'] ?? '', ['center', 'right'], true) ? ' cms-align-' . $d['align'] : '';
                     if ($text !== '') {
-                        $html .= '<div class="cms-block cms-block--button">'
-                            . '<a href="' . $url . '" class="cms-button cms-button--' . $style . '">'
+                        $html .= '<div class="cms-block cms-block--button' . $align . '">'
+                            . '<a href="' . $url . '" class="cms-button cms-button--' . $style . '"' . sonaTrackAttr($d['text'] ?? '', 'Button Click') . '>'
                             . $text . '</a></div>';
+                    }
+                    break;
+
+                case 'social':
+                    // Round Facebook / Instagram icons (SocialTool). Only http(s)
+                    // URLs are output; empty or invalid ones are skipped.
+                    $networks = ['facebook' => 'Facebook', 'instagram' => 'Instagram'];
+                    $links = '';
+                    foreach ($networks as $key => $label) {
+                        $sUrl = trim((string) ($d[$key] ?? ''));
+                        if ($sUrl === '' || !preg_match('#^https?://#i', $sUrl)) {
+                            continue;
+                        }
+                        $links .= '<a href="' . htmlspecialchars($sUrl, ENT_QUOTES) . '"'
+                            . ' class="cms-social__link cms-social__link--' . $key . '"'
+                            . ' target="_blank" rel="noopener noreferrer"'
+                            . ' aria-label="' . $label . ' (opens in a new tab)"' . sonaTrackAttr($label, 'Social Click') . '>'
+                            . sonaSocialIcon($key) . '</a>';
+                    }
+                    if ($links !== '') {
+                        $socialAlign = $d['align'] ?? 'center';
+                        if (!in_array($socialAlign, ['left', 'center', 'right'], true)) {
+                            $socialAlign = 'center';
+                        }
+                        $html .= '<div class="cms-block cms-block--social cms-social--' . $socialAlign . '">'
+                            . $links . '</div>';
                     }
                     break;
 
@@ -836,7 +1004,7 @@ if (!defined('SONA_FUNCTIONS_LOADED')) {
                             $html .= '<div class="cms-author-tile__body">';
                             // Name — linked if a URL is provided
                             if ($aUrl !== '') {
-                                $html .= '<a class="cms-author-tile__name" href="' . $aUrl . '" rel="noopener">' . $aName . '</a>';
+                                $html .= '<a class="cms-author-tile__name" href="' . $aUrl . '" rel="noopener"' . sonaTrackAttr($a['name'] ?? '', 'Author Click') . '>' . $aName . '</a>';
                             } else {
                                 $html .= '<span class="cms-author-tile__name">' . $aName . '</span>';
                             }
@@ -1241,12 +1409,21 @@ if (!defined('SONA_FUNCTIONS_LOADED')) {
      *   renderBlogList('news', 3)         // 3 latest, no pagination (e.g. homepage)
      *   renderBlogList('news', 10, true)  // 10 per page, with ?page=N controls
      *
-     * @param string   $parentSlug The slug of the blog/news parent page.
-     * @param int|null $limit      Max posts to show (per page if paginating). Null = all.
-     * @param bool     $paginate   Whether to show ?page=N pagination controls.
+     * Pinned posts: on the blog's OWN page (e.g. /news) pinned posts sit at the
+     * top. Anywhere else — such as a "latest 3" feed on the homepage — the list
+     * is plain newest-first, so a pinned post appears in its normal date
+     * position instead of hogging the feed. This is detected automatically;
+     * pass $pinnedFirst = true or false to force it either way.
+     *
+     * @param string    $parentSlug  The slug of the blog/news parent page.
+     * @param int|null  $limit       Max posts to show (per page if paginating). Null = all.
+     * @param bool      $paginate    Whether to show ?page=N pagination controls.
+     * @param int       $columns     Cards across (1–4).
+     * @param bool|null $pinnedFirst Pinned posts first? Null = automatic (only on
+     *                               the blog's own page).
      * @return string
      */
-    function renderBlogList(string $parentSlug, ?int $limit = null, bool $paginate = false, int $columns = 1): string
+    function renderBlogList(string $parentSlug, ?int $limit = null, bool $paginate = false, int $columns = 1, ?bool $pinnedFirst = null): string
     {
         $allPages = getAllPages();
 
@@ -1276,15 +1453,30 @@ if (!defined('SONA_FUNCTIONS_LOADED')) {
             return '<p class="cms-bloglist__empty">No posts yet.</p>';
         }
 
-        // Sort order: pinned posts float to the top, then everything else.
-        // Within the pinned group AND within the unpinned group, newest-first
-        // by date (fall back to 0 for missing/invalid dates). A post is pinned
-        // when its 'pinned' field is truthy (set by the editor checkbox).
-        usort($posts, function ($a, $b) {
-            $pa = !empty($a['pinned']) ? 1 : 0;
-            $pb = !empty($b['pinned']) ? 1 : 0;
-            if ($pa !== $pb) {
-                return $pb <=> $pa; // pinned (1) sorts before unpinned (0)
+        // Pinned posts only lead the list on the blog's own page (e.g. /news).
+        // Automatic unless the caller forces it: compare the current request
+        // path with the parent page's URL. Ends-with matching keeps it working
+        // when the site is installed in a subfolder.
+        if ($pinnedFirst === null) {
+            $parentUrl = function_exists('buildPageUrl')
+                ? buildPageUrl($parent, $allPages)
+                : '/' . $parentSlug;
+            $parentUrl = rtrim($parentUrl, '/');
+            $request   = rtrim((string) parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH), '/');
+            $pinnedFirst = $parentUrl !== ''
+                && ($request === $parentUrl || substr($request, -strlen($parentUrl)) === $parentUrl);
+        }
+
+        // Sort order: newest-first by date (fall back to 0 for missing/invalid
+        // dates). When $pinnedFirst is on, pinned posts (the editor checkbox)
+        // float above the rest, each group still newest-first.
+        usort($posts, function ($a, $b) use ($pinnedFirst) {
+            if ($pinnedFirst) {
+                $pa = !empty($a['pinned']) ? 1 : 0;
+                $pb = !empty($b['pinned']) ? 1 : 0;
+                if ($pa !== $pb) {
+                    return $pb <=> $pa; // pinned (1) sorts before unpinned (0)
+                }
             }
             $da = !empty($a['date']) ? strtotime($a['date']) : 0;
             $db = !empty($b['date']) ? strtotime($b['date']) : 0;
@@ -1330,7 +1522,7 @@ if (!defined('SONA_FUNCTIONS_LOADED')) {
                     . date('j F Y', $ts) . '</time>';
             }
 
-            $html .= '<a class="cms-bloglist__card" href="' . $url . '">';
+            $html .= '<a class="cms-bloglist__card" href="' . $url . '"' . sonaTrackAttr($post['title'] ?? '', 'Blog Click') . '>';
 
             if ($image !== '') {
                 $html .= '<div class="cms-bloglist__image">'
