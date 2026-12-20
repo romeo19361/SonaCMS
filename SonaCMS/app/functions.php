@@ -1021,9 +1021,23 @@ if (!defined('SONA_FUNCTIONS_LOADED')) {
                     }
                     break;
 
+                case 'menu':
+                    // Menus are read live at page view (like authors), so the
+                    // kitchen's edits show without anyone re-saving the page.
+                    // Nothing at all when the Menus feature is switched off.
+                    $menuId = (string) ($d['menuId'] ?? '');
+                    $menuHtml = ($menuId !== '' && sonaFeature('menus')) ? renderMenu($menuId, (string) ($d['sectionId'] ?? '')) : '';
+                    if ($menuHtml !== '') {
+                        $html .= '<div class="cms-block cms-block--menu">' . $menuHtml . '</div>';
+                    }
+                    break;
+
                 case 'columns':
                     // Recursively render each column's blocks
-                    $html .= '<div class="cms-columns">';
+                    // 4 and 5 columns get a class so they lay out evenly; 2 and
+                    // 3 keep their original markup.
+                    $colCount = count($d['cols'] ?? []);
+                    $html .= '<div class="cms-columns' . ($colCount >= 4 ? ' cms-columns--' . min($colCount, 5) : '') . '">';
                     foreach ($d['cols'] ?? [] as $col) {
                         $html .= '<div class="cms-column">';
                         $colContent = json_encode(['blocks' => $col['blocks'] ?? []]);
@@ -1266,6 +1280,671 @@ if (!defined('SONA_FUNCTIONS_LOADED')) {
         return unlink($path);
     }
 
+    // =====================================================================
+    // MENUS (3.3) — restaurant/café menus, stored like authors: one JSON
+    // file per menu in MENUS_DIR, edited on the Menus screen, shown on a page
+    // with the Menu block and rendered live (edits show without a page save).
+    // =====================================================================
+
+    /** Default dietary tags for a new site. Editable on the Menus screen. */
+    function sonaMenuDefaultTags(): array
+    {
+        return [
+            ['code' => 'GF', 'label' => 'Gluten free'],
+            ['code' => 'V',  'label' => 'Vegetarian'],
+            ['code' => 'VG', 'label' => 'Vegan'],
+            ['code' => 'DF', 'label' => 'Dairy free'],
+        ];
+    }
+
+    /** The site config array, loaded once (works on the public site and in the admin). */
+    function sonaSiteConfig(): array
+    {
+        static $cfg = null;
+        if ($cfg === null) {
+            $cfg = [];
+            if (function_exists('sonaConfig')) {
+                $cfg = sonaConfig();
+            } elseif (is_file(SONACMS_DIR . '/config.php')) {
+                $loaded = require SONACMS_DIR . '/config.php';
+                $cfg = is_array($loaded) ? $loaded : [];
+            }
+        }
+        return $cfg;
+    }
+
+    /**
+     * Is an optional feature switched on for this site? Optional features are
+     * OFF unless config.php turns them on:
+     *     'features' => ['menus' => true],
+     * Switching one off hides it everywhere but leaves its data on disk, so
+     * switching it back on restores everything.
+     */
+    function sonaFeature(string $name): bool
+    {
+        $features = sonaSiteConfig()['features'] ?? [];
+        return is_array($features) && !empty($features[$name]);
+    }
+
+    /** Currency symbol and ISO code for menu prices (config: menu_currency, menu_currency_code). */
+    function sonaMenuCurrency(): array
+    {
+        static $cur = null;
+        if ($cur === null) {
+            $cfg = sonaSiteConfig();
+            $sym  = is_string($cfg['menu_currency'] ?? null) ? $cfg['menu_currency'] : '$';
+            $code = is_string($cfg['menu_currency_code'] ?? null) ? strtoupper($cfg['menu_currency_code']) : 'AUD';
+            $cur = [$sym, preg_match('/^[A-Z]{3}$/', $code) ? $code : 'AUD'];
+        }
+        return $cur;
+    }
+
+    /** Valid menu id (also its filename): lowercase letters, numbers, hyphens. */
+    function sonaMenuIdValid(string $id): bool
+    {
+        return (bool) preg_match('/^[a-z0-9][a-z0-9-]{0,49}$/', $id);
+    }
+
+    /** Short random id for a section or item, so links to a section survive renames. */
+    function sonaMenuNewId(): string
+    {
+        return bin2hex(random_bytes(4));
+    }
+
+    /** Site-wide menu settings (the tag list). Stored in MENUS_DIR/_settings.json. */
+    function getMenuSettings(): array
+    {
+        $tags = sonaMenuDefaultTags();
+        $path = MENUS_DIR . '/_settings.json';
+        if (is_file($path)) {
+            $data = json_decode((string) file_get_contents($path), true);
+            if (is_array($data) && isset($data['tags']) && is_array($data['tags'])) {
+                $tags = sonaMenuCleanTags($data['tags']);
+            }
+        }
+        return ['tags' => $tags];
+    }
+
+    /** Clean a posted/stored tag list: short code + label, no duplicates. */
+    function sonaMenuCleanTags(array $tags): array
+    {
+        $out = [];
+        $seen = [];
+        foreach ($tags as $t) {
+            if (!is_array($t)) {
+                continue;
+            }
+            $code = sonaMenuText($t['code'] ?? '', 6);
+            $label = sonaMenuText($t['label'] ?? '', 40);
+            if ($code === '' || isset($seen[$code])) {
+                continue;
+            }
+            $seen[$code] = true;
+            $out[] = ['code' => $code, 'label' => $label !== '' ? $label : $code];
+            if (count($out) >= 20) {
+                break;
+            }
+        }
+        return $out;
+    }
+
+    function saveMenuSettings(array $settings): bool
+    {
+        if (!is_dir(MENUS_DIR) && !@mkdir(MENUS_DIR, 0755, true)) {
+            return false;
+        }
+        $json = json_encode(['tags' => sonaMenuCleanTags($settings['tags'] ?? [])], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        return $json !== false && file_put_contents(MENUS_DIR . '/_settings.json', $json, LOCK_EX) !== false;
+    }
+
+    /** Plain text, single line, trimmed and capped. Stored as typed; always escaped on output. */
+    function sonaMenuText(mixed $v, int $max): string
+    {
+        $v = is_scalar($v) ? (string) $v : '';
+        // No strip_tags(): menu text is plain text, escaped on output. Stripping
+        // would eat "Kids < 12 eat free" from the "<" onwards.
+        $v = trim(preg_replace('/\s+/u', ' ', $v) ?? '');
+        return mb_substr($v, 0, $max, 'UTF-8');
+    }
+
+    /** Plain text that may keep line breaks (intro, footer, notes, descriptions). */
+    function sonaMenuMultiline(mixed $v, int $max): string
+    {
+        $v = is_scalar($v) ? (string) $v : '';
+        $v = str_replace(["\r\n", "\r"], "\n", $v);
+        $lines = array_map(fn($l) => trim(preg_replace('/[ \t]+/u', ' ', $l) ?? ''), explode("\n", $v));
+        $v = trim(preg_replace("/\n{3,}/", "\n\n", implode("\n", $lines)) ?? '');
+        return mb_substr($v, 0, $max, 'UTF-8');
+    }
+
+    /** A list of prices, one per price column. Each is a short string ("29", "12.50", "MP"). */
+    function sonaMenuCleanPrices(mixed $prices, int $columns): array
+    {
+        $prices = is_array($prices) ? array_values($prices) : [];
+        $out = [];
+        for ($i = 0; $i < $columns; $i++) {
+            $p = sonaMenuText($prices[$i] ?? '', 12);
+            $p = ltrim($p, '$ ');
+            $out[] = $p;
+        }
+        return $out;
+    }
+
+    /**
+     * Normalise a whole menu (from disk or a form post) into the one shape
+     * the renderer and the Menus screen rely on. Unknown keys are dropped.
+     */
+    function sonaMenuNormalise(array $m): array
+    {
+        $labels = [];
+        foreach (array_slice(is_array($m['priceLabels'] ?? null) ? $m['priceLabels'] : [], 0, 2) as $l) {
+            $labels[] = sonaMenuText($l, 16);
+        }
+        // Two columns only if a second label exists; otherwise one unlabelled
+        // (or labelled) price column.
+        if (count($labels) === 2 && $labels[1] === '') {
+            array_pop($labels);
+        }
+        if ($labels === []) {
+            $labels = [''];
+        }
+        $cols = count($labels);
+
+        $sections = [];
+        foreach (is_array($m['sections'] ?? null) ? $m['sections'] : [] as $s) {
+            if (!is_array($s)) {
+                continue;
+            }
+            $items = [];
+            foreach (is_array($s['items'] ?? null) ? $s['items'] : [] as $it) {
+                if (!is_array($it)) {
+                    continue;
+                }
+                $name = sonaMenuText($it['name'] ?? '', 120);
+                if ($name === '') {
+                    continue; // a blank row is just an unused form line
+                }
+                $until = (string) ($it['until'] ?? '');
+                $photo = (string) ($it['photo'] ?? '');
+                $tags = [];
+                foreach (is_array($it['tags'] ?? null) ? $it['tags'] : [] as $t) {
+                    $t = sonaMenuText($t, 6);
+                    if ($t !== '' && !in_array($t, $tags, true)) {
+                        $tags[] = $t;
+                    }
+                }
+                $items[] = [
+                    'id'          => preg_match('/^[a-z0-9]{1,16}$/', (string) ($it['id'] ?? '')) ? $it['id'] : sonaMenuNewId(),
+                    'name'        => $name,
+                    'description' => sonaMenuMultiline($it['description'] ?? '', 500),
+                    'extra'       => sonaMenuText($it['extra'] ?? '', 120),
+                    'prices'      => sonaMenuCleanPrices($it['prices'] ?? [], $cols),
+                    'tags'        => $tags,
+                    'until'       => preg_match('/^\d{4}-\d{2}-\d{2}$/', $until) ? $until : '',
+                    'soldOut'     => !empty($it['soldOut']),
+                    'photo'       => preg_match('/^[a-f0-9]{64}\.jpg$/', $photo) ? $photo : '',
+                ];
+            }
+            $heading = sonaMenuText($s['heading'] ?? '', 80);
+            if ($heading === '' && $items === []) {
+                continue;
+            }
+            $sections[] = [
+                'id'      => preg_match('/^[a-z0-9]{1,16}$/', (string) ($s['id'] ?? '')) ? $s['id'] : sonaMenuNewId(),
+                'heading' => $heading,
+                'note'    => sonaMenuMultiline($s['note'] ?? '', 400),
+                'prices'  => sonaMenuCleanPrices($s['prices'] ?? [], $cols),
+                'items'   => $items,
+            ];
+        }
+
+        return [
+            'name'        => sonaMenuText($m['name'] ?? '', 80),
+            'intro'       => sonaMenuMultiline($m['intro'] ?? '', 400),
+            'footer'      => sonaMenuMultiline($m['footer'] ?? '', 1000),
+            'priceLabels' => $labels,
+            'sections'    => $sections,
+            'updated'     => (string) ($m['updated'] ?? ''),
+            'updatedBy'   => sonaMenuText($m['updatedBy'] ?? '', 80),
+        ];
+    }
+
+    /** One menu by id, normalised, or null. */
+    function getMenu(string $id): ?array
+    {
+        if (!sonaMenuIdValid($id)) {
+            return null;
+        }
+        $path = MENUS_DIR . '/' . $id . '.json';
+        if (!is_file($path)) {
+            return null;
+        }
+        $data = json_decode((string) file_get_contents($path), true);
+        if (!is_array($data)) {
+            return null;
+        }
+        $menu = sonaMenuNormalise($data);
+        $menu['id'] = $id;
+        if ($menu['name'] === '') {
+            $menu['name'] = $id;
+        }
+        return $menu;
+    }
+
+    /** All menus, sorted by name. */
+    function getAllMenus(): array
+    {
+        $menus = [];
+        if (!is_dir(MENUS_DIR)) {
+            return $menus;
+        }
+        foreach (glob(MENUS_DIR . '/*.json') ?: [] as $file) {
+            $id = basename($file, '.json');
+            if (!sonaMenuIdValid($id)) {
+                continue; // skips _settings.json
+            }
+            $m = getMenu($id);
+            if ($m) {
+                $menus[] = $m;
+            }
+        }
+        usort($menus, fn($a, $b) => strcasecmp($a['name'], $b['name']));
+        return $menus;
+    }
+
+    /** Fingerprint of a menu file as it is on disk now, to catch two people saving at once. */
+    function menuFileVersion(string $id): string
+    {
+        $path = MENUS_DIR . '/' . $id . '.json';
+        return (sonaMenuIdValid($id) && is_file($path)) ? md5_file($path) : '';
+    }
+
+    /**
+     * Save a menu. The previous version is kept as {id}.json.bak so one bad
+     * save can be undone from the Menus screen.
+     */
+    function saveMenu(string $id, array $menu): bool
+    {
+        if (!sonaMenuIdValid($id)) {
+            return false;
+        }
+        if (!is_dir(MENUS_DIR) && !@mkdir(MENUS_DIR, 0755, true)) {
+            return false;
+        }
+        $menu = sonaMenuNormalise($menu);
+        $menu['updated'] = date('c');
+        $menu['updatedBy'] = function_exists('currentUserName') ? currentUserName() : '';
+        $json = json_encode($menu, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        if ($json === false) {
+            return false;
+        }
+        $path = MENUS_DIR . '/' . $id . '.json';
+        if (is_file($path)) {
+            @copy($path, $path . '.bak');
+        }
+        return file_put_contents($path, $json, LOCK_EX) !== false;
+    }
+
+    /** True if an undo copy exists for this menu. */
+    function menuHasBackup(string $id): bool
+    {
+        return sonaMenuIdValid($id) && is_file(MENUS_DIR . '/' . $id . '.json.bak');
+    }
+
+    /** Undo the last save: swap the menu with its .bak (so undo can itself be undone). */
+    function restoreMenuBackup(string $id): bool
+    {
+        if (!menuHasBackup($id)) {
+            return false;
+        }
+        $path = MENUS_DIR . '/' . $id . '.json';
+        $bak = $path . '.bak';
+        $tmp = $path . '.swap';
+        if (is_file($path) && !@rename($path, $tmp)) {
+            return false;
+        }
+        if (!@rename($bak, $path)) {
+            if (is_file($tmp)) {
+                @rename($tmp, $path);
+            }
+            return false;
+        }
+        if (is_file($tmp)) {
+            @rename($tmp, $bak);
+        }
+        return true;
+    }
+
+    /** Delete a menu and its undo copy. */
+    function deleteMenu(string $id): bool
+    {
+        if (!sonaMenuIdValid($id)) {
+            return false;
+        }
+        $path = MENUS_DIR . '/' . $id . '.json';
+        if (!is_file($path)) {
+            return false;
+        }
+        @unlink($path . '.bak');
+        return unlink($path);
+    }
+
+    /**
+     * Delete menu photos nothing uses any more. Safe because only menus point
+     * into MENU_IMAGES_DIR. Photos referenced by an undo copy are kept, and
+     * anything uploaded in the last day is kept too (it may belong to a menu
+     * someone is still editing).
+     */
+    function cleanupMenuPhotos(): int
+    {
+        if (!is_dir(MENU_IMAGES_DIR) || !is_dir(MENUS_DIR)) {
+            return 0;
+        }
+        $used = [];
+        foreach (array_merge(glob(MENUS_DIR . '/*.json') ?: [], glob(MENUS_DIR . '/*.json.bak') ?: []) as $file) {
+            if (preg_match_all('/[a-f0-9]{64}\.jpg/', (string) file_get_contents($file), $m)) {
+                foreach ($m[0] as $name) {
+                    $used[$name] = true;
+                }
+            }
+        }
+        $removed = 0;
+        foreach (glob(MENU_IMAGES_DIR . '/*.jpg') ?: [] as $file) {
+            $name = basename($file);
+            if (!preg_match('/^[a-f0-9]{64}\.jpg$/', $name) || isset($used[$name])) {
+                continue;
+            }
+            if (filemtime($file) > time() - 86400) {
+                continue;
+            }
+            if (@unlink($file)) {
+                $removed++;
+            }
+        }
+        return $removed;
+    }
+
+    /** Public URL of a menu photo filename. */
+    function menuPhotoUrl(string $name): string
+    {
+        return siteWebRoot() . '/assets/images/menus/' . rawurlencode($name);
+    }
+
+    /** "29" → "$29", "12.5" → "$12.50"; anything else (e.g. "MP") shown as typed. */
+    function sonaMenuFormatPrice(string $p): string
+    {
+        if ($p === '') {
+            return '';
+        }
+        [$sym] = sonaMenuCurrency();
+        if (preg_match('/^\d+$/', $p)) {
+            return $sym . $p;
+        }
+        if (preg_match('/^\d*\.\d{1,2}$/', $p)) {
+            return $sym . number_format((float) $p, 2, '.', '');
+        }
+        return $p;
+    }
+
+    /** Is an item still on the menu today? (The "Available until" date is inclusive.) */
+    function sonaMenuItemCurrent(array $item, string $today): bool
+    {
+        return $item['until'] === '' || $item['until'] >= $today;
+    }
+
+    /** HTML for a row of prices, with labels when there are two columns. */
+    function sonaMenuPricesHtml(array $prices, array $labels): string
+    {
+        $parts = [];
+        foreach ($prices as $i => $p) {
+            $fmt = sonaMenuFormatPrice($p);
+            if ($fmt === '') {
+                continue;
+            }
+            $label = $labels[$i] ?? '';
+            $parts[] = '<span class="cms-menu__price">'
+                . ($label !== '' ? '<span class="cms-menu__price-label">' . htmlspecialchars($label) . '</span> ' : '')
+                . htmlspecialchars($fmt) . '</span>';
+        }
+        return $parts ? '<span class="cms-menu__prices">' . implode(' ', $parts) . '</span>' : '';
+    }
+
+    /** Escape text and keep its line breaks. */
+    function sonaMenuNl2br(string $s): string
+    {
+        return nl2br(htmlspecialchars($s), false);
+    }
+
+    /**
+     * Render a menu (or one section of it) as HTML. Items past their
+     * "Available until" date are left out; sections left empty by that are
+     * left out too. Includes the tag key and schema.org Menu data for search.
+     *
+     * @param string $id        Menu id
+     * @param string $sectionId '' for the whole menu, or one section's id
+     */
+    function renderMenu(string $id, string $sectionId = ''): string
+    {
+        $menu = getMenu($id);
+        if (!$menu) {
+            return '';
+        }
+        $today = date('Y-m-d');
+        $labels = $menu['priceLabels'];
+        $tagLabels = [];
+        foreach (getMenuSettings()['tags'] as $t) {
+            $tagLabels[$t['code']] = $t['label'];
+        }
+
+        $usedTags = [];
+        $sectionsHtml = [];
+        $ld = [];
+
+        foreach ($menu['sections'] as $s) {
+            if ($sectionId !== '' && $s['id'] !== $sectionId) {
+                continue;
+            }
+            $items = array_values(array_filter($s['items'], fn($it) => sonaMenuItemCurrent($it, $today)));
+            // A section whose only items have expired disappears (e.g. Specials
+            // between weeks) — unless it has its own note or price to show.
+            if ($items === [] && $s['note'] === '' && implode('', $s['prices']) === '') {
+                continue;
+            }
+
+            $h = '<section class="cms-menu__section">';
+            $sectionPrices = sonaMenuPricesHtml($s['prices'], $labels);
+            if ($s['heading'] !== '' || $sectionPrices !== '') {
+                $h .= '<div class="cms-menu__section-head">';
+                if ($s['heading'] !== '') {
+                    $h .= '<h3 class="cms-menu__heading">' . htmlspecialchars($s['heading']) . '</h3>';
+                }
+                $h .= $sectionPrices . '</div>';
+            }
+            if ($s['note'] !== '') {
+                $h .= '<p class="cms-menu__note">' . sonaMenuNl2br($s['note']) . '</p>';
+            }
+
+            $ldItems = [];
+            if ($items) {
+                $h .= '<ul class="cms-menu__items">';
+                foreach ($items as $it) {
+                    $cls = 'cms-menu__item' . ($it['photo'] !== '' ? ' cms-menu__item--photo' : '') . ($it['soldOut'] ? ' is-sold-out' : '');
+                    $h .= '<li class="' . $cls . '">';
+                    if ($it['photo'] !== '') {
+                        $url = htmlspecialchars(menuPhotoUrl($it['photo']));
+                        $alt = htmlspecialchars($it['name']);
+                        $h .= '<a class="cms-menu__photo cms-lightbox" href="' . $url . '" data-caption="' . $alt . '">'
+                            . '<img src="' . $url . '" alt="' . $alt . '" loading="lazy" width="80" height="80"></a>';
+                    }
+                    $h .= '<div class="cms-menu__body"><div class="cms-menu__row">';
+                    $h .= '<span class="cms-menu__name">' . htmlspecialchars($it['name']);
+                    if ($it['tags']) {
+                        $h .= ' <span class="cms-menu__tags">';
+                        foreach ($it['tags'] as $t) {
+                            $usedTags[$t] = true;
+                            $title = isset($tagLabels[$t]) ? ' title="' . htmlspecialchars($tagLabels[$t]) . '"' : '';
+                            $h .= '<abbr class="cms-menu__tag"' . $title . '>' . htmlspecialchars($t) . '</abbr>';
+                        }
+                        $h .= '</span>';
+                    }
+                    $h .= '</span>';
+                    $h .= sonaMenuPricesHtml($it['prices'], $labels);
+                    $h .= '</div>';
+                    if ($it['description'] !== '') {
+                        $h .= '<p class="cms-menu__desc">' . sonaMenuNl2br($it['description']) . '</p>';
+                    }
+                    if ($it['extra'] !== '') {
+                        $h .= '<p class="cms-menu__extra">' . htmlspecialchars($it['extra']) . '</p>';
+                    }
+                    if ($it['soldOut']) {
+                        $h .= '<p class="cms-menu__sold-out">Sold out</p>';
+                    }
+                    $h .= '</div></li>';
+
+                    if (!$it['soldOut']) {
+                        $ldItems[] = sonaMenuItemLd($it, $s['prices'], $labels);
+                    }
+                }
+                $h .= '</ul>';
+            }
+            $h .= '</section>';
+            $sectionsHtml[] = $h;
+
+            if ($ldItems) {
+                $ld[] = ['@type' => 'MenuSection', 'name' => $s['heading'], 'hasMenuItem' => $ldItems];
+            }
+        }
+
+        if ($sectionsHtml === []) {
+            return '';
+        }
+
+        $whole = $sectionId === '';
+        $cls = 'cms-menu' . (count($sectionsHtml) > 1 ? ' cms-menu--columns' : '');
+        $html = '<div class="' . $cls . '">';
+        // Shown only when printed: the menu's name as a title.
+        $html .= '<p class="cms-menu__print-title">' . htmlspecialchars($menu['name']) . '</p>';
+        if ($whole && $menu['intro'] !== '') {
+            $html .= '<p class="cms-menu__intro">' . sonaMenuNl2br($menu['intro']) . '</p>';
+        }
+        $html .= '<div class="cms-menu__sections">' . implode('', $sectionsHtml) . '</div>';
+
+        // Key: only the tags actually shown, in the site's tag-list order.
+        $key = [];
+        foreach ($tagLabels as $code => $label) {
+            if (isset($usedTags[$code])) {
+                $key[] = '<span class="cms-menu__key-item"><abbr class="cms-menu__tag">' . htmlspecialchars($code) . '</abbr> ' . htmlspecialchars($label) . '</span>';
+            }
+        }
+        if ($key) {
+            $html .= '<p class="cms-menu__key">' . implode(' ', $key) . '</p>';
+        }
+        if ($whole && $menu['footer'] !== '') {
+            $html .= '<p class="cms-menu__footer">' . sonaMenuNl2br($menu['footer']) . '</p>';
+        }
+
+        // Print / Save as PDF (3.3). The print carries a "last updated" line so
+        // whoever sets the printed menus (e.g. the club's designer) knows how
+        // fresh the copy is; the script adds "printed {today}" at print time.
+        $updated = $menu['updated'] !== '' ? date('j M Y', strtotime($menu['updated'])) : '';
+        $metaText = $updated !== '' ? 'Menu last updated ' . $updated : 'Menu';
+        $html .= '<p class="cms-menu__print-meta" data-text="' . htmlspecialchars($metaText) . '">' . htmlspecialchars($metaText) . '</p>';
+        $html .= '<p class="cms-menu__print"><button type="button" class="cms-menu__print-btn" data-menu-print>Print / Save as PDF</button></p>';
+        $html .= '</div>';
+        $html .= sonaMenuPrintScript();
+
+        if ($ld) {
+            $doc = ['@context' => 'https://schema.org', '@type' => 'Menu', 'name' => $menu['name'], 'hasMenuSection' => $ld];
+            $json = json_encode($doc, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP);
+            if ($json !== false) {
+                $html .= '<script type="application/ld+json">' . $json . '</script>';
+            }
+        }
+        return $html;
+    }
+
+    /**
+     * The small script behind "Print / Save as PDF", output once per page.
+     * It prints ONLY the chosen menu, whatever the theme: everything around it
+     * is tagged cms-print-hide (display:none in print) and untagged afterwards.
+     */
+    function sonaMenuPrintScript(): string
+    {
+        static $done = false;
+        if ($done) {
+            return '';
+        }
+        $done = true;
+        return <<<'JS'
+<script>
+(function () {
+    function stamp() {
+        var d = new Date().toLocaleDateString(document.documentElement.lang || undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+        document.querySelectorAll('.cms-menu__print-meta').forEach(function (p) {
+            p.textContent = p.getAttribute('data-text') + ' \u00b7 printed ' + d;
+        });
+    }
+    function clear() {
+        document.querySelectorAll('.cms-print-hide').forEach(function (el) { el.classList.remove('cms-print-hide'); });
+    }
+    window.addEventListener('beforeprint', stamp);
+    window.addEventListener('afterprint', clear);
+    document.addEventListener('click', function (e) {
+        var btn = e.target.closest && e.target.closest('[data-menu-print]');
+        if (!btn) return;
+        var menu = btn.closest('.cms-menu');
+        clear();
+        for (var el = menu; el && el !== document.body; el = el.parentElement) {
+            Array.prototype.forEach.call(el.parentElement ? el.parentElement.children : [], function (sib) {
+                if (sib !== el && !/^(SCRIPT|STYLE|LINK)$/.test(sib.tagName)) sib.classList.add('cms-print-hide');
+            });
+        }
+        stamp();
+        window.print();
+    });
+})();
+</script>
+JS;
+    }
+
+    /** schema.org MenuItem for one item (search-engine data, not shown on the page). */
+    function sonaMenuItemLd(array $it, array $sectionPrices, array $labels): array
+    {
+        [, $code] = sonaMenuCurrency();
+        $ld = ['@type' => 'MenuItem', 'name' => $it['name']];
+        if ($it['description'] !== '') {
+            $ld['description'] = $it['description'];
+        }
+        $prices = implode('', $it['prices']) !== '' ? $it['prices'] : $sectionPrices;
+        $offers = [];
+        foreach ($prices as $i => $p) {
+            if (preg_match('/^\d*\.?\d+$/', $p)) {
+                $offer = ['@type' => 'Offer', 'price' => $p, 'priceCurrency' => $code];
+                if (($labels[$i] ?? '') !== '') {
+                    $offer['name'] = $labels[$i];
+                }
+                $offers[] = $offer;
+            }
+        }
+        if ($offers) {
+            $ld['offers'] = count($offers) === 1 ? $offers[0] : $offers;
+        }
+        $diets = ['GF' => 'GlutenFreeDiet', 'V' => 'VegetarianDiet', 'VG' => 'VeganDiet'];
+        $suitable = [];
+        foreach ($it['tags'] as $t) {
+            if (isset($diets[$t])) {
+                $suitable[] = 'https://schema.org/' . $diets[$t];
+            }
+        }
+        if ($suitable) {
+            $ld['suitableForDiet'] = count($suitable) === 1 ? $suitable[0] : $suitable;
+        }
+        if ($it['photo'] !== '') {
+            $ld['image'] = menuPhotoUrl($it['photo']);
+        }
+        return $ld;
+    }
+
     /**
      * Render the contents of the page <head> — title, meta description/keywords,
      * canonical URL, and Open Graph / Twitter image tags.
@@ -1286,6 +1965,11 @@ if (!defined('SONA_FUNCTIONS_LOADED')) {
 
         $title = htmlspecialchars($page['title'] ?? '');
         $out .= '<title>' . $title . '</title>' . "\n";
+
+        // "Hide from search engines" (editor tick box): ask crawlers not to list it.
+        if (!empty($page['noindex'])) {
+            $out .= '    <meta name="robots" content="noindex">' . "\n";
+        }
 
         if (!empty($page['meta_description'])) {
             $out .= '    <meta name="description" content="'

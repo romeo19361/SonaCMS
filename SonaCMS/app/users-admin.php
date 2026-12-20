@@ -32,9 +32,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $email = trim($_POST['email'] ?? '');
             $name  = trim($_POST['name'] ?? '');
             $pass  = $_POST['password'] ?? '';
-            [$ok, $why] = saveEditor($email, $name, $pass);
+            $role  = sonaNormaliseRole($_POST['role'] ?? null);
+            if ($role === SONA_ROLE_MENUS && !sonaFeature('menus')) {
+                $role = SONA_ROLE_EDITOR; // Menus feature off: no Menus logins
+            }
+            [$ok, $why] = saveEditor($email, $name, $pass, $role);
             if ($ok) {
-                $message = "Editor saved.";
+                $message = $role === SONA_ROLE_MENUS ? "Menus login saved." : "Editor saved.";
             } else {
                 $error = $why;
             }
@@ -97,38 +101,47 @@ $csrf = htmlspecialchars($_SESSION['csrf_token']);
 
     <p class="sona-help">
         The <strong>site manager</strong> account is set in <code>config.php</code>
-        and isn't listed here. Editors added below can log in and edit pages, but
-        cannot manage users or view the activity log.
+        and isn't listed here. <strong>Editors</strong> can log in and edit pages, but
+        cannot manage users or view the activity log. <strong>Menus</strong> logins
+        (for kitchen staff, when the Menus feature is on) can only edit menus.
     </p>
 
-    <h3>Add an editor</h3>
+    <h3>Add a user</h3>
     <form method="POST" class="sona-form-inline">
         <input type="hidden" name="action" value="add">
         <input type="hidden" name="csrf_token" value="<?php echo $csrf; ?>">
         <input class="sona-input" type="text"  name="name"     placeholder="Full name" required>
         <input class="sona-input" type="email" name="email"    placeholder="Email address" autocomplete="off" required>
         <input class="sona-input" type="password" name="password" placeholder="Password (min 8 chars)" autocomplete="new-password" required>
-        <button type="submit" class="sona-btn">Add editor</button>
+        <select class="sona-input" name="role" aria-label="Role">
+            <?php foreach (sonaUserRoles() as $roleKey => $roleName):
+                if ($roleKey === SONA_ROLE_MENUS && !sonaFeature('menus')) continue; ?>
+                <option value="<?php echo htmlspecialchars($roleKey); ?>"><?php echo htmlspecialchars($roleName); ?></option>
+            <?php endforeach; ?>
+        </select>
+        <button type="submit" class="sona-btn">Add user</button>
     </form>
 
-    <h3>Editors</h3>
+    <h3>Users</h3>
     <table class="sona-table">
         <thead>
         <tr>
             <th>Name</th>
             <th>Email</th>
+            <th>Role</th>
             <th>Added</th>
             <th>Actions</th>
         </tr>
         </thead>
         <tbody>
         <?php if (empty($editors)): ?>
-            <tr><td colspan="4">No editors yet. Add one above.</td></tr>
+            <tr><td colspan="5">No users yet. Add one above.</td></tr>
         <?php else: ?>
             <?php foreach ($editors as $ed): ?>
                 <tr>
                     <td><?php echo htmlspecialchars($ed['name'] ?? ''); ?></td>
                     <td><?php echo htmlspecialchars($ed['email'] ?? ''); ?></td>
+                    <td><?php echo htmlspecialchars(sonaUserRoles()[sonaNormaliseRole($ed['role'] ?? null)]); ?></td>
                     <td><?php echo htmlspecialchars(!empty($ed['created']) ? date('j M Y', strtotime($ed['created'])) : ''); ?></td>
                     <td class="sona-actions sona-users-actions">
                         <!-- Reset password (inline) -->

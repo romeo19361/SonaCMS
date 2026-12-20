@@ -273,7 +273,7 @@ add content blocks:
 - **Video** — paste a YouTube or Vimeo link
 - **Button** — a call-to-action with primary / secondary styling, aligned
   left, centre or right
-- **Columns** — multi-column layouts (other blocks can be nested inside)
+- **Columns** — multi-column layouts, two to five columns (other blocks can be nested inside)
 - **Form** — inserts any form file from `/forms/`
 - **Author** — inserts an author tile (managed under **Authors**)
 - **Code** — a monospace code block with an optional language label, for
@@ -346,6 +346,15 @@ post sits at the top of its blog/news page, above the date-ordered posts.
 Feeds shown elsewhere, such as the latest posts on the homepage, stay in plain
 date order.
 
+### Hiding a page from search engines
+
+Tick **Hide from search engines** in a page's settings (next to Status) for
+test or private pages. The page is left out of `sitemap.xml` and carries a
+`noindex` tag, so Google and others won't list it. It still works for anyone
+with the link, and still shows in the site menu if it's in the menu. (A page
+that is merely unlinked is *not* hidden: every published page is in the
+sitemap, which search engines read.)
+
 ### Hero banners
 
 Each page has optional **Hero Image**, **Hero Title**, and **Hero Subtitle**
@@ -382,6 +391,61 @@ The **Authors** link in the admin lets you create reusable author tiles
 (name, title, description, URL, and a 100 × 100px picture). Insert them into
 any page with the Author block. Editing an author updates every page that
 references them.
+
+### Menus
+
+Menus is an **optional feature**, off unless switched on in `config.php`:
+
+```php
+'features' => [
+    'menus' => true,
+],
+```
+
+Off (the default), there is no Menus link, no Menu block and no Menus role,
+and Menu blocks already on pages show nothing. Menu data is kept, so switching
+it back on restores everything.
+
+The **Menus** link in the admin is for restaurant, café and club menus: sections
+(Starters, Mains, Specials…), and items with a description, price, dietary tags
+(GF, V…), an optional photo, an optional **Available until** date and a
+**Sold out** switch. Insert a menu into any page with the **Menu** block, either
+the whole menu or just one section (e.g. only Specials on the homepage). Like
+authors, menus are read live, so changes show on every page straight away with
+no page re-save.
+
+- **Prices.** One price per item by default. Fill in two price labels in
+  *Menu settings* (e.g. `M` and `NM` for member and non-member) for two. Type
+  numbers only (`29`, `12.5`); the site adds the `$` and tidies them (`$12.50`).
+  Anything else, like `MP`, is shown as typed. A section price is for sections
+  where every item costs the same, such as kids meals.
+- **Specials.** An item past its *Available until* date disappears from the
+  site at the end of that day (in your configured timezone) but stays on the
+  Menus screen, greyed out, ready to re-date next time.
+- **Tags.** The tag list (code and meaning, e.g. `GF` Gluten free) is set once
+  under *Edit the dietary tags* on the Menus screen. A key explaining the tags
+  in use appears under each menu.
+- **Photos** are optional and shown as small thumbnails that open larger when
+  tapped. They are stored in `assets/images/menus/`, resized to 1000px, turned
+  the right way up, and always re-saved, which strips phone data such as GPS
+  location. Photos no menu uses any more are deleted automatically after a day.
+- **Undo.** Each save keeps the previous version, so *Undo last save* puts one
+  bad save right.
+- **Two people at once.** If someone else saves a menu while you have it open,
+  your save is held back and your changes stay on screen; save again to
+  replace theirs, or reload to see theirs.
+- **Search engines.** Each menu also carries hidden schema.org `Menu` data, so
+  Google can understand dishes and prices.
+- **Print / Save as PDF.** A button under each menu prints just that menu on
+  A4 (two columns, no photos, "Sold out" ignored) with a line saying when the
+  menu was last updated and when it was printed. Use it to hand an accurate,
+  current copy to whoever designs the printed menus. Choose *Save as PDF* in
+  the print dialog for a PDF.
+
+The **Menus** screen is built for phones, since it's often updated in the
+kitchen. To let kitchen staff update menus without access to anything else,
+add a user with the **Menus** role (see below). Currency defaults to `$` / AUD;
+see `menu_currency` in `config-sample.php` to change it.
 
 ### Forms
 
@@ -422,7 +486,7 @@ the same file twice reuses the existing copy rather than storing a duplicate.
 
 ### Users, roles, and the activity log
 
-SonaCMS supports multiple people with two roles:
+SonaCMS supports multiple people with three roles:
 
 - The **manager** is the account in your `config.php` (`admin_email` /
   `admin_password_hash`). It's the super-user, set at install and only
@@ -432,6 +496,13 @@ SonaCMS supports multiple people with two roles:
   password). They can log in and edit pages, authors, and files, but can't
   manage users or view the activity log. Remove an editor and their access ends
   immediately.
+- **Menus** logins (only when the Menus feature is on) are for kitchen staff. They land straight on the Menus
+  screen and can open nothing else: no pages, files, authors, users or
+  backups. They can edit sections and items, upload photos and undo the last
+  save, but not create or delete menus or change menu settings and tags. The
+  restriction is enforced on the server for every admin screen, not just by
+  hiding links. One shared kitchen login is fine; choose the role when adding
+  the user.
 
 The manager-only **Activity** screen shows who created, updated, or deleted
 which page and when. If two people open the same page close together, the

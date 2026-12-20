@@ -81,6 +81,11 @@ foreach ($pages as $page) {
         continue;
     }
 
+    // Skip pages marked "Hide from search engines"
+    if (!empty($page['noindex'])) {
+        continue;
+    }
+
     $loc = $base . sitemapPageUrl($page, $byFilename);
 
     // Use the page's date field for <lastmod> if it's a valid date,

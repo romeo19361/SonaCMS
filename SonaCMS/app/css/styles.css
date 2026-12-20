@@ -1869,3 +1869,401 @@ body.sona-admin {
     color: #7a8a8e;
     margin: 16px 0 0;
 }
+/* =========================================================================
+   Menus screen (menus.php, 3.3) — phone-first: kitchen staff update it at
+   the pass. Big tap targets, one column, a save bar that's always in reach.
+   ========================================================================= */
+.sona-menus .sona-wrap {
+    max-width: 860px;
+    padding-bottom: 90px;          /* room for the sticky save bar */
+}
+
+.sona-menus .sona-top-bar {
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.sona-menus .sona-top-bar > div:last-child {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+}
+
+.sona-menus .sona-input {
+    font-size: 16px;               /* stops iPhones zooming into fields */
+}
+
+.sona-menus .sona-label {
+    display: block;
+    margin-top: 12px;
+}
+
+.sona-hint-inline {
+    font-weight: normal;
+    color: #7a8a8e;
+    font-size: 0.9em;
+}
+
+.sona-btn--ghost {
+    background: #ffffff;
+    color: #1b7a8c;
+    border: 1px solid #b9d6db;
+}
+
+.sona-btn--ghost:hover {
+    background: #eef6f7;
+}
+
+.sona-btn--add {
+    margin-top: 12px;
+    background: #e7f3f4;
+    color: #155b63;
+    border: 1px dashed #8cc3ca;
+    width: 100%;
+    padding: 12px;
+}
+
+.sona-btn--add:hover {
+    background: #d8ecee;
+}
+
+.sona-menus .sona-btn {
+    min-height: 44px;
+}
+
+/* Sections */
+.sona-ms {
+    background: #ffffff;
+    border: 1px solid #dfe5e7;
+    border-radius: 8px;
+    margin: 0 0 16px;
+    box-shadow: 0 1px 2px rgba(15, 92, 102, 0.06);
+}
+
+.sona-ms--settings {
+    background: #f1f5f6;
+}
+
+.sona-ms__summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 16px;
+    cursor: pointer;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1.25em;
+    color: #0f5c66;
+    list-style: none;
+}
+
+.sona-ms__summary::-webkit-details-marker,
+.sona-mi__summary::-webkit-details-marker {
+    display: none;
+}
+
+.sona-ms__summary::before,
+.sona-mi__summary::before {
+    content: "\25B8";              /* ▸ */
+    flex: 0 0 auto;
+    transition: transform 0.15s;
+    color: #7a8a8e;
+}
+
+details[open] > .sona-ms__summary::before,
+details[open] > .sona-mi__summary::before {
+    transform: rotate(90deg);
+}
+
+.sona-ms__title {
+    flex: 1 1 auto;
+}
+
+.sona-ms__count {
+    font-family: Arial, sans-serif;
+    font-size: 0.65em;
+    color: #7a8a8e;
+}
+
+.sona-ms__fields {
+    padding: 0 16px 16px;
+}
+
+/* Items */
+.sona-ms__items {
+    margin-top: 14px;
+}
+
+.sona-mi {
+    border: 1px solid #dfe5e7;
+    border-radius: 6px;
+    margin: 0 0 8px;
+    background: #fbfcfc;
+}
+
+.sona-mi[open] {
+    background: #ffffff;
+    border-color: #a9d4d9;
+}
+
+.sona-mi__summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+    padding: 12px 14px;
+    cursor: pointer;
+    list-style: none;
+    min-height: 48px;
+}
+
+.sona-mi__title {
+    font-weight: bold;
+    flex: 1 1 auto;
+}
+
+.sona-mi__sum-price {
+    color: #3d4e53;
+    font-size: 0.95em;
+    white-space: pre;
+}
+
+.sona-mi__flags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.sona-flag {
+    font-size: 0.75em;
+    padding: 1px 7px;
+    border-radius: 10px;
+    background: #e7f3f4;
+    color: #155b63;
+}
+
+.sona-flag--sold {
+    background: #fbeceb;
+    color: #a23b2e;
+}
+
+.sona-flag--expired {
+    background: #eceff0;
+    color: #6d7a80;
+}
+
+.sona-mi.is-expired > .sona-mi__summary .sona-mi__title,
+.sona-mi.is-expired > .sona-mi__summary .sona-mi__sum-price {
+    color: #9aa7ab;
+    text-decoration: line-through;
+}
+
+.sona-mi__fields {
+    padding: 0 14px 14px;
+}
+
+.sona-mi__prices {
+    display: flex;
+    gap: 12px;
+}
+
+.sona-mi__prices > .sona-label {
+    flex: 1 1 0;
+}
+
+.sona-mi__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 14px;
+}
+
+.sona-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 6px 12px;
+    border: 1px solid #cfd8da;
+    border-radius: 22px;
+    background: #ffffff;
+    cursor: pointer;
+    font-size: 0.95em;
+}
+
+.sona-chip input {
+    width: 20px;
+    height: 20px;
+    margin: 0;
+}
+
+.sona-chip--sold {
+    margin-top: 12px;
+    align-self: flex-end;
+}
+
+.sona-mi__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0 14px;
+}
+
+.sona-mi__row > .sona-label {
+    flex: 1 1 200px;
+}
+
+.sona-mi__photo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-top: 14px;
+}
+
+.sona-mi__thumb {
+    width: 64px;
+    height: 64px;
+    object-fit: cover;
+    border-radius: 6px;
+    border: 1px solid #dfe5e7;
+}
+
+.sona-mi__status {
+    font-size: 0.9em;
+    color: #155b63;
+}
+
+.sona-mi__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid #eef1f2;
+}
+
+.sona-mi__actions .sona-btn--danger {
+    margin-left: auto;
+}
+
+/* Save bar — always reachable, even halfway down a long menu on a phone */
+.sona-savebar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 50;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 14px;
+    padding: 10px max(16px, calc((100vw - 860px) / 2 + 30px));
+    background: rgba(255, 255, 255, 0.96);
+    border-top: 1px solid #dfe5e7;
+    box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.sona-savebar .sona-btn {
+    padding: 12px 28px;
+    font-size: 1.05em;
+}
+
+.sona-savebar__state {
+    color: #a23b2e;
+    font-size: 0.9em;
+}
+
+.sona-undo,
+.sona-menu-delete {
+    margin: 0 0 16px;
+}
+
+.sona-menu-delete {
+    margin-top: 32px;
+}
+
+/* Menu list */
+.sona-menu-list {
+    list-style: none;
+    margin: 0 0 24px;
+    padding: 0;
+}
+
+.sona-menu-list__link {
+    display: flex;
+    flex-direction: column;
+    padding: 16px 18px;
+    margin-bottom: 10px;
+    background: #ffffff;
+    border: 1px solid #dfe5e7;
+    border-radius: 8px;
+    text-decoration: none;
+    color: #2e3a3f;
+}
+
+.sona-menu-list__link strong {
+    font-size: 1.15em;
+    color: #0f5c66;
+}
+
+.sona-menu-list__link span {
+    color: #7a8a8e;
+    font-size: 0.9em;
+}
+
+.sona-menu-list__link:hover {
+    border-color: #1b7a8c;
+}
+
+@media (max-width: 600px) {
+    .sona-menus .sona-wrap {
+        margin-top: 12px;
+        padding-left: 12px;
+        padding-right: 12px;
+    }
+
+    .sona-ms__fields {
+        padding: 0 12px 12px;
+    }
+
+    .sona-mi__fields {
+        padding: 0 10px 12px;
+    }
+
+    .sona-mi__actions .sona-btn--danger {
+        margin-left: 0;
+    }
+}
+
+.sona-ms__details {
+    margin: 0 0 4px;
+    padding: 8px 12px;
+    border-radius: 6px;
+    background: #f4f7f8;
+}
+
+.sona-ms__details > summary {
+    cursor: pointer;
+    color: #1b7a8c;
+    font-size: 0.95em;
+    min-height: 32px;
+    display: flex;
+    align-items: center;
+}
+
+.sona-ms__details[open] {
+    padding-bottom: 12px;
+}
+
+/* Buttons/images marked hidden must stay hidden (.sona-btn sets display). */
+.sona-menus [hidden] {
+    display: none !important;
+}
+
+.sona-menus textarea.sona-input {
+    resize: vertical;
+    overflow: hidden;
+    min-height: 3.2em;
+}

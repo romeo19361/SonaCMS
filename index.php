@@ -21,9 +21,20 @@ if (function_exists('applyTimezone')) {
 
 // Determine the current slug from the URL path.
 // A request to the domain root (/) maps to "home".
-$urlPath = trim(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH), '/');
+// The path is taken up to any "?" and repeated slashes are collapsed, so odd
+// URLs like "//about" resolve to /about instead of being misread by
+// parse_url() as a host name (which served the homepage under any "//…" URL).
+$requestPath = strtok($_SERVER['REQUEST_URI'] ?? '/', '?');
+$urlPath = trim(preg_replace('#/+#', '/', (string) $requestPath), '/');
 $currentSlug = $urlPath === '' ? 'home' : $urlPath;
 $currentPath = $urlPath === '' ? '/' : '/' . $urlPath;
+
+// The home page lives at "/" only: send /home there permanently, so search
+// engines don't see the same page at two addresses.
+if ($urlPath === 'home') {
+    header('Location: /', true, 301);
+    exit;
+}
 
 $page = getPageBySlug($currentSlug);
 
@@ -44,6 +55,9 @@ if (!$page) {
     <link rel="stylesheet" href="/css/styles.css">
     <link rel="stylesheet" href="/css/navigationA.css">
     <link rel="stylesheet" href="/css/forms.css">
+    <!-- Click labels → Google Analytics. Does nothing unless the site runs GA;
+         see "Analytics and click tracking" in INSTALL.md. -->
+    <script defer src="/js/track.js"></script>
 </head>
 <body>
 
