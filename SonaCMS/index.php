@@ -20,7 +20,8 @@ session_start();
 
 // If already logged in, redirect to admin
 if (isset($_SESSION['logged_in']) && $_SESSION['logged_in'] === true) {
-    header('Location: app/admin.php');
+    // Kitchen (Menus) logins go straight to the only screen they can use.
+    header('Location: ' . (($_SESSION['role'] ?? '') === SONA_ROLE_MENUS ? 'app/menus.php' : 'app/admin.php'));
     exit;
 }
 
@@ -33,16 +34,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // Verify against BOTH tiers: config manager first, then JSON editors.
     $identity = verifyLogin((string) $email, (string) $password);
 
+    // A Menus (kitchen) login is only any use when the Menus feature is on.
+    if ($identity !== null && $identity['role'] === SONA_ROLE_MENUS && empty($config['features']['menus'])) {
+        $identity = null;
+        $error = 'Menus is not turned on for this site.';
+    } elseif ($identity === null) {
+        $error = "Invalid email or password. Please try again.";
+    }
+
     if ($identity !== null) {
         session_regenerate_id(true);
         $_SESSION['logged_in'] = true;
         $_SESSION['user_email'] = $identity['email'];
         $_SESSION['user_name']  = $identity['name'];
-        $_SESSION['role']       = $identity['role'];   // 'manager' | 'editor'
-        header('Location: app/admin.php');
+        $_SESSION['role']       = $identity['role'];   // 'manager' | 'editor' | 'menus'
+        header('Location: ' . ($identity['role'] === SONA_ROLE_MENUS ? 'app/menus.php' : 'app/admin.php'));
         exit;
-    } else {
-        $error = "Invalid email or password. Please try again.";
     }
 }
 ?>
@@ -50,6 +57,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <html lang="en-GB">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Login | CMS</title>
     <link rel="stylesheet" href="app/css/styles.css">
 </head>

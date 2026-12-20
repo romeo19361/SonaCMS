@@ -90,13 +90,14 @@ function renderPageRows(array $pages, int $depth = 0): void
         <div>
             <a class="sona-btn" href="editor.php">+ New Page</a>
             <a href="authors.php">Authors</a>
+            <?php if (sonaFeature('menus')): ?><a href="menus.php">Menus</a><?php endif; ?>
             <a href="files.php">Files</a>
             <?php if (isManager()): ?>
                 <a href="users-admin.php">Users</a>
                 <a href="activity-log.php">Activity</a>
                 <a href="backup.php">Backup</a>
             <?php endif; ?>
-            <span class="sona-whoami"><?php echo htmlspecialchars(currentUserName()); ?><?php echo isManager() ? ' (manager)' : ' (editor)'; ?></span>
+            <span class="sona-whoami"><?php echo htmlspecialchars(currentUserName()); ?><?php echo ' (' . currentRoleLabel() . ')'; ?></span>
             <a href="logout.php">Log out</a>
         </div>
     </div>

@@ -93,4 +93,18 @@ return [
     // addresses and phone numbers are still allowed. Contact-form spam nearly
     // always carries a link; genuine enquiries rarely need one.
     // 'form_block_links' => true,
+
+    // Optional features. Each is OFF unless switched on here, so sites that
+    // don't need one never see it. Switching one off hides it everywhere but
+    // keeps its data, so switching it back on restores everything.
+    //   menus — restaurant/café/club menus: the Menus screen, the Menu block
+    //           and the Menus (kitchen) login role.
+    'features' => [
+        'menus' => false,
+    ],
+
+    // Optional: currency for Menu block prices. The symbol is shown on the
+    // page ($29); the code is used in the search-engine data. Default: $ / AUD.
+    // 'menu_currency'      => '$',
+    // 'menu_currency_code' => 'AUD',
 ];

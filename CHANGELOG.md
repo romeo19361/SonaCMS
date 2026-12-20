@@ -4,6 +4,58 @@ All notable changes to SonaCMS are documented here.
 
 ---
 
+## [3.3] — 20 December 2026
+
+### Added
+
+- **Menus.** Restaurant, café and club menus, kept on a new **Menus** screen
+  and placed on pages with the new **Menu** block (whole menu, or one section
+  such as Specials). Rendered live like authors: edits show everywhere at once,
+  no page re-save. Each menu has an optional intro and footer, one or two
+  labelled price columns (e.g. M / NM), sections with an optional note and
+  section price, and items with description, an "extra" line for add-ons,
+  prices, dietary tags, an optional photo, an **Available until** date that
+  hides the item automatically, and a **Sold out** switch. Two columns on
+  desktop, one on a phone. Includes a tag key and schema.org `Menu` data for
+  search engines. Stored as JSON in `assets/content/menus/`, photos in
+  `assets/images/menus/`.
+- **Menus role.** A third, fixed user role for kitchen staff: the Menus screen
+  and nothing else, enforced centrally in `auth.php` for every admin screen
+  and endpoint. Chosen when adding a user on the Users screen, which now shows
+  each user's role.
+- **Undo last save** and **two-people-at-once protection** on the Menus screen.
+- **Optional features switch.** `'features' => ['menus' => true]` in
+  `config.php` turns Menus on. It is **off unless switched on**, so sites that
+  don't need it never see it: no Menus link, Menu block or Menus role, Menu
+  blocks render nothing and Menus logins are refused. Data is kept. Future
+  optional features use the same switch.
+- **Print / Save as PDF** button under each menu: prints just that menu on A4,
+  two columns, no photos, "Sold out" ignored, with a "last updated · printed"
+  line, so the club's menu designer always works from the current menu.
+- **Hide from search engines** tick box for any page: left out of
+  `sitemap.xml` and given a `noindex` tag. For test and private pages.
+- Optional `menu_currency` / `menu_currency_code` config settings.
+- **Columns: up to five.** The Columns block now offers 2, 3, 4 or 5 columns
+  (it was 2 or 3). Four and five sit evenly across on desktop, drop to three on
+  narrower screens and stack on phones. Going down a column count warns before
+  deleting a column that has content. Existing pages are unchanged.
+
+### Fixed
+
+- **`index.php` (site root) on GitHub was missing the 3.2 changes** listed
+  above (the "//about" and /home URL fixes and the `track.js` line). Now
+  included.
+- **The login screen is now phone-sized** (it was missing the mobile viewport
+  tag, so phones showed it zoomed out).
+- Menus screen: a "Remove photo" button no longer shows on items without a
+  photo, and text boxes grow to fit long descriptions.
+- **Sideways phone photos.** Images uploaded from a phone in portrait could
+  come out sideways once resized, because the "this way up" tag was ignored.
+  Uploads are now turned upright (page images and menu photos). Image resizing
+  moved to `SonaCMS/app/image-tools.php`, shared by both.
+
+---
+
 ## [3.2] — 11 December 2026
 
 ### Added

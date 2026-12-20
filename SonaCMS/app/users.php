@@ -24,6 +24,15 @@ require_once __DIR__ . '/paths.php';
 
 const SONA_ROLE_MANAGER = 'manager';
 const SONA_ROLE_EDITOR  = 'editor';
+// Kitchen staff: can open the Menus screen and nothing else. Fixed role, no
+// settings — the "no permissions matrix" principle still holds.
+const SONA_ROLE_MENUS   = 'menus';
+
+/** Roles that can be given to accounts stored in users.json. */
+function sonaUserRoles(): array
+{
+    return [SONA_ROLE_EDITOR => 'Editor', SONA_ROLE_MENUS => 'Menus'];
+}
 
 /**
  * Absolute path to the editors store. Kept alongside content (flat-file, no
@@ -107,7 +116,7 @@ function findEditorByEmail(string $email): ?array
  * on an update, the existing hash is kept. Returns [true, ''] on success or
  * [false, 'reason'].
  */
-function saveEditor(string $email, string $name, ?string $plainPassword): array
+function saveEditor(string $email, string $name, ?string $plainPassword, ?string $role = null): array
 {
     $email = strtolower(trim($email));
     if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
@@ -138,11 +147,19 @@ function saveEditor(string $email, string $name, ?string $plainPassword): array
         'email'   => $email,
         'name'    => trim($name) !== '' ? trim($name) : $email,
         'hash'    => $hash,
-        'role'    => SONA_ROLE_EDITOR,
+        // A null role keeps the existing one (password resets); new accounts
+        // default to Editor. Anything unrecognised falls back to Editor.
+        'role'    => sonaNormaliseRole($role ?? ($existing['role'] ?? SONA_ROLE_EDITOR)),
         'created' => $existing['created'] ?? date('c'),
     ];
 
     return saveEditors($editors) ? [true, ''] : [false, 'Could not write the users file (check permissions).'];
+}
+
+/** Map a stored/posted role to a valid users.json role (default Editor). */
+function sonaNormaliseRole(?string $role): string
+{
+    return array_key_exists((string) $role, sonaUserRoles()) ? (string) $role : SONA_ROLE_EDITOR;
 }
 
 /**
@@ -189,7 +206,7 @@ function verifyLogin(string $email, string $password): ?array
         return [
             'email' => $editor['email'],
             'name'  => $editor['name'] ?? $editor['email'],
-            'role'  => SONA_ROLE_EDITOR,
+            'role'  => sonaNormaliseRole($editor['role'] ?? null),
         ];
     }
 
@@ -210,7 +227,7 @@ function currentUserName(): string
     return $_SESSION['user_name'] ?? ($_SESSION['user_email'] ?? '');
 }
 
-/** The logged-in user's role ('manager' | 'editor'), or '' if not set. */
+/** The logged-in user's role ('manager' | 'editor' | 'menus'), or '' if not set. */
 function currentRole(): string
 {
     return $_SESSION['role'] ?? '';
@@ -220,6 +237,22 @@ function currentRole(): string
 function isManager(): bool
 {
     return currentRole() === SONA_ROLE_MANAGER;
+}
+
+/** True if the current user is a Menus (kitchen) login. */
+function isMenusUser(): bool
+{
+    return currentRole() === SONA_ROLE_MENUS;
+}
+
+/** Display label for the current role, e.g. "(editor)". */
+function currentRoleLabel(): string
+{
+    return match (currentRole()) {
+        SONA_ROLE_MANAGER => 'manager',
+        SONA_ROLE_MENUS   => 'menus',
+        default           => 'editor',
+    };
 }
 
 /**

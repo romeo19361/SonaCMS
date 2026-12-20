@@ -38,11 +38,16 @@ you have a complete, editable website.
 - Hierarchical pages with clean URLs, ordering, and draft/published states
 - Optional hero banners per page
 - Reusable author profiles
+- Restaurant and café menus (3.3): sections, prices (one or two columns, e.g.
+  member / non-member), dietary tags, photos, specials that hide themselves
+  after an "available until" date, and sold-out items. Edited on a phone-first
+  Menus screen, shown live on any page with the Menu block
 - Blog/news listings from any parent page, with pagination and pinned posts
 
 **Multi-user (2.0+)**
 - A manager account (set in config) plus named editor accounts managed in-app
-- Two roles — editor and manager — no database, just flat files
+- Three fixed roles — manager, editor, and Menus (kitchen staff: menus only) —
+  no permissions matrix, no database, just flat files
 - Activity log: who created, updated, or deleted which page, and when
 - A non-blocking warning if two people open the same page at once
 

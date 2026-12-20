@@ -1446,3 +1446,322 @@ a.cms-card.cms-card--link:focus-visible {
     outline: 2px solid currentColor;
     outline-offset: 3px;
 }
+/* Menu (custom MenuTool, 3.3) — restaurant/café menus kept on the Menus
+   screen and shown live. Two columns on desktop, one on a phone. A photo is
+   optional: without one the item is a plain text row, no gap.
+
+   Site-wide colours: set these in your own CSS, e.g.
+       :root { --cms-menu-heading: #0b3d5c; --cms-menu-price: #0b3d5c; --cms-menu-tag: #3a7d2c; } */
+.cms-menu {
+    margin: 0 0 1.5em;
+}
+
+/* The theme pads every <p>; menu text sets its own spacing. */
+.cms-menu p {
+    padding-top: 0;
+    padding-bottom: 0;
+}
+
+.cms-menu .cms-menu__intro {
+    margin: 0 0 1.25em;
+    font-weight: 600;
+    text-align: center;
+}
+
+.cms-menu--columns .cms-menu__sections {
+    columns: 2;
+    column-gap: 3em;
+}
+
+.cms-menu__section {
+    break-inside: avoid;
+    margin: 0 0 1.75em;
+}
+
+.cms-menu__section-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.25em 1em;
+    border-bottom: 2px solid currentColor;
+    margin: 0 0 0.6em;
+    padding-bottom: 0.2em;
+}
+
+/* Scoped twice so a theme's .cms-content h3 rule can't restyle it. */
+.cms-menu .cms-menu__heading {
+    margin: 0;
+    font-size: 1.25em;
+    line-height: 1.25;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--cms-menu-heading, inherit);
+}
+
+.cms-menu .cms-menu__note {
+    margin: 0 0 0.75em;
+    font-style: italic;
+    opacity: 0.85;
+}
+
+.cms-menu .cms-menu__items {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.cms-menu .cms-menu__item {
+    display: flex;
+    gap: 0.9em;
+    align-items: flex-start;
+    margin: 0 0 1em;
+    padding: 0;
+}
+
+.cms-menu__photo {
+    flex: 0 0 72px;
+    display: block;
+    line-height: 0;
+}
+
+.cms-menu__photo img {
+    width: 72px;
+    height: 72px;
+    object-fit: cover;
+    border-radius: 6px;
+}
+
+.cms-menu__body {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.cms-menu__row {
+    line-height: 1.35;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.15em 1em;
+}
+
+.cms-menu__name {
+    font-weight: 700;
+}
+
+.cms-menu__prices {
+    margin-left: auto;
+    white-space: nowrap;
+    font-weight: 700;
+    color: var(--cms-menu-price, inherit);
+}
+
+.cms-menu__price + .cms-menu__price {
+    margin-left: 0.75em;
+}
+
+.cms-menu__price-label {
+    font-size: 0.8em;
+    font-weight: 600;
+    opacity: 0.75;
+}
+
+.cms-menu__tags {
+    white-space: nowrap;
+}
+
+.cms-menu__tag {
+    display: inline-block;
+    margin-left: 0.25em;
+    padding: 0 0.35em;
+    border: 1px solid var(--cms-menu-tag, #3a7d2c);
+    border-radius: 3px;
+    color: var(--cms-menu-tag, #3a7d2c);
+    font-size: 0.7em;
+    font-weight: 700;
+    line-height: 1.5;
+    text-decoration: none;
+    vertical-align: middle;
+}
+
+.cms-menu .cms-menu__desc,
+.cms-menu .cms-menu__extra,
+.cms-menu .cms-menu__sold-out {
+    margin: 0.1em 0 0;
+    line-height: 1.45;
+}
+
+.cms-menu__extra {
+    font-style: italic;
+    font-size: 0.95em;
+}
+
+.cms-menu__sold-out {
+    font-weight: 700;
+    font-size: 0.85em;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #b42318;
+}
+
+.cms-menu__item.is-sold-out .cms-menu__name,
+.cms-menu__item.is-sold-out .cms-menu__prices,
+.cms-menu__item.is-sold-out .cms-menu__desc {
+    opacity: 0.55;
+}
+
+.cms-menu .cms-menu__key {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.4em 1.25em;
+    margin: 0.5em 0 0;
+    padding-top: 0.75em;
+    border-top: 1px solid rgba(0, 0, 0, 0.15);
+    font-size: 0.9em;
+}
+
+.cms-menu__key .cms-menu__tag {
+    margin-left: 0;
+}
+
+.cms-menu .cms-menu__footer {
+    margin: 0.75em 0 0;
+    font-size: 0.85em;
+    text-align: center;
+    opacity: 0.8;
+}
+
+@media (max-width: 760px) {
+    .cms-menu--columns .cms-menu__sections {
+        columns: 1;
+    }
+
+    .cms-menu__photo {
+        flex-basis: 60px;
+    }
+
+    .cms-menu__photo img {
+        width: 60px;
+        height: 60px;
+    }
+}
+
+/* Menu: Print / Save as PDF (3.3) */
+.cms-menu__print-title,
+.cms-menu__print-meta {
+    display: none;
+}
+
+.cms-menu .cms-menu__print {
+    margin: 1em 0 0;
+    text-align: center;
+}
+
+.cms-menu__print-btn {
+    font: inherit;
+    font-size: 0.9em;
+    padding: 0.45em 1.1em;
+    border: 1px solid currentColor;
+    border-radius: 4px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    opacity: 0.8;
+}
+
+.cms-menu__print-btn:hover {
+    opacity: 1;
+}
+
+@media print {
+    @page {
+        margin: 12mm;
+    }
+
+    /* Only the chosen menu prints (the button tags everything else). */
+    .cms-print-hide {
+        display: none !important;
+    }
+
+    .cms-menu {
+        font-size: 10pt;
+        color: #000;
+    }
+
+    .cms-menu .cms-menu__print-title {
+        display: block;
+        margin: 0 0 0.4em;
+        font-size: 18pt;
+        font-weight: 700;
+        text-align: center;
+    }
+
+    .cms-menu--columns .cms-menu__sections {
+        columns: 2 !important;          /* A4 is narrower than the phone breakpoint */
+        column-gap: 2em;
+    }
+
+    .cms-menu__section {
+        break-inside: avoid;
+        page-break-inside: avoid;
+        margin-bottom: 1.1em;
+    }
+
+    .cms-menu .cms-menu__item {
+        margin-bottom: 0.5em;
+    }
+
+    /* Prices and tags exactly as typed, no photos, no button. "Sold out" is a
+       today thing, so the print shows those items normally. */
+    .cms-menu__photo,
+    .cms-menu .cms-menu__print,
+    .cms-menu .cms-menu__sold-out {
+        display: none !important;
+    }
+
+    .cms-menu__item.is-sold-out .cms-menu__name,
+    .cms-menu__item.is-sold-out .cms-menu__prices,
+    .cms-menu__item.is-sold-out .cms-menu__desc {
+        opacity: 1;
+    }
+
+    .cms-menu__tag {
+        color: #000;
+        border-color: #000;
+    }
+
+    .cms-menu .cms-menu__print-meta {
+        display: block;
+        margin: 1em 0 0;
+        font-size: 8pt;
+        text-align: center;
+        color: #444;
+    }
+}
+
+/* Columns: 4 and 5 across (3.3). 2 and 3 use the auto-fit grid above. */
+.cms-columns.cms-columns--4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 28px;
+}
+
+.cms-columns.cms-columns--5 {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 24px;
+}
+
+@media (max-width: 1100px) {
+    .cms-columns.cms-columns--4,
+    .cms-columns.cms-columns--5 {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 900px) {
+    .cms-columns.cms-columns--4,
+    .cms-columns.cms-columns--5 {
+        grid-template-columns: 1fr;
+    }
+}

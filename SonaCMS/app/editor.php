@@ -36,6 +36,7 @@ $page = [
     'date' => date('Y-m-d'),
     'show_date' => false,
     'pinned' => false,
+    'noindex' => false,
     'status' => 'draft',
 ];
 
@@ -136,6 +137,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $page['date'] = trim($_POST['date'] ?? date('Y-m-d'));
         $page['show_date'] = isset($_POST['show_date']);
         $page['pinned'] = isset($_POST['pinned']);
+        $page['noindex'] = isset($_POST['noindex']);
         $page['status'] = ($_POST['status'] ?? 'draft') === 'published' ? 'published' : 'draft';
         $page['filename'] = $filename;
 
@@ -326,6 +328,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </label>
         <p class="sona-hint">Keeps this post at the top of its blog/news page, above the date-ordered posts. On the homepage feed, posts stay in date order. Only affects child pages of a blog parent; pinned posts are still ordered newest-first among themselves.</p>
 
+        <label class="sona-checkbox-row" for="noindex">
+            <input type="checkbox" id="noindex" name="noindex" value="1" <?php echo !empty($page['noindex']) ? 'checked' : ''; ?>>
+            Hide from search engines
+        </label>
+        <p class="sona-hint">Leaves this page out of the sitemap and asks Google and others not to list it. Handy for test or private pages. The page still works for anyone with the link, and still shows in the menu if it's in the menu.</p>
+
         <label class="sona-label" for="status">Status</label>
         <select class="sona-select" id="status" name="status">
             <option value="draft" <?php echo $page['status'] === 'draft' ? 'selected' : ''; ?>>Draft</option>
@@ -359,10 +367,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <script src="../vendor/embed-tool.js"></script>
 <script src="../vendor/pdf-tool.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@calumk/editorjs-columns@0.3.2"></script>
+<script src="../vendor/columns-tool.js"></script>
 <script src="../vendor/button-tool.js"></script>
 <script src="../vendor/social-tool.js"></script>
 <script src="../vendor/form-tool.js"></script>
 <script src="../vendor/author-tool.js"></script>
+<?php if (sonaFeature('menus')): ?><script src="../vendor/menu-tool.js"></script><?php endif; ?>
 <script src="../vendor/alignment-tune.js"></script>
 <script src="../vendor/code-tool.js"></script>
 <script src="../vendor/video-embed-tool.js"></script>
@@ -379,6 +389,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     echo json_encode(array_map(function ($a) {
         return ['filename' => $a['filename'], 'name' => $a['name'] ?? $a['filename']];
     }, getAllAuthors()));
+    ?>;
+
+    // List of menus (and their sections), injected server-side for the MenuTool.
+    window.SONA_MENUS = <?php
+    echo json_encode(!sonaFeature('menus') ? [] : array_map(function ($m) {
+        return [
+            'id'       => $m['id'],
+            'name'     => $m['name'],
+            'sections' => array_map(fn($s) => ['id' => $s['id'], 'heading' => $s['heading']], $m['sections']),
+        ];
+    }, getAllMenus()), JSON_HEX_TAG | JSON_HEX_AMP);
     ?>;
 </script>
 
@@ -438,6 +459,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         social: SocialTool,
         form: FormTool,
         author: AuthorTool,
+        <?php if (sonaFeature('menus')): ?>menu: MenuTool,<?php endif; ?>
         code: CodeTool,
         emoji: { class: EmojiInlineTool },
     };
@@ -475,7 +497,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             card: { class: CardTool },
             filelink: { class: FileLinkTool },
             columns: {
-                class: editorjsColumns,
+                // SonaColumnsTool = the columns plugin extended to 2–5 columns
+                class: window.SonaColumnsTool || editorjsColumns,
                 config: {
                     EditorJsLibrary: EditorJS,
                     tools: column_tools
@@ -486,6 +509,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             social: SocialTool,
             form: FormTool,
             author: AuthorTool,
+            <?php if (sonaFeature('menus')): ?>menu: MenuTool,<?php endif; ?>
             code: CodeTool,
             emoji: { class: EmojiInlineTool },
             // Registered for everyone so an editor can RENDER a page that already

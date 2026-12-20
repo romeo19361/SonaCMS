@@ -27,6 +27,13 @@ if (!defined('PAGES_DIR'))   define('PAGES_DIR', CONTENT_DIR . '/pages');
 // Author tiles stored separately from pages
 if (!defined('AUTHORS_DIR')) define('AUTHORS_DIR', CONTENT_DIR . '/authors');
 
+// Menus (restaurant/café menus) stored separately from pages, like authors
+if (!defined('MENUS_DIR')) define('MENUS_DIR', CONTENT_DIR . '/menus');
+
+// Menu item photos: their own folder, so unused photos can be cleaned up
+// safely (nothing but menus ever points into it).
+if (!defined('MENU_IMAGES_DIR')) define('MENU_IMAGES_DIR', SITE_ROOT . '/assets/images/menus');
+
 // Uploads (images etc. added via upload.php)
 if (!defined('UPLOADS_DIR')) define('UPLOADS_DIR', SITE_ROOT . '/assets/images/uploads');
 

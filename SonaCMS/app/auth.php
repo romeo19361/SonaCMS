@@ -34,3 +34,21 @@ if (!isset($_SESSION['logged_in']) || $_SESSION['logged_in'] !== true) {
     header('Location: ' . $loginPath);
     exit;
 }
+
+// Menus (kitchen) logins may use the Menus screen and nothing else. Enforced
+// HERE, centrally, because every admin screen and endpoint includes auth.php —
+// hiding links is not the protection. A page request is sent to the Menus
+// screen; anything else (uploads, saves, deletes) is refused outright.
+if (currentRole() === SONA_ROLE_MENUS) {
+    $__script = basename($_SERVER['SCRIPT_NAME'] ?? '');
+    if (!in_array($__script, ['menus.php', 'logout.php'], true)) {
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
+            header('Location: ' . dirname($_SERVER['SCRIPT_NAME']) . '/menus.php');
+        } else {
+            http_response_code(403);
+            header('Content-Type: text/plain; charset=utf-8');
+            echo 'Not allowed for this login.';
+        }
+        exit;
+    }
+}
