@@ -29,6 +29,15 @@ $urlPath = trim(preg_replace('#/+#', '/', (string) $requestPath), '/');
 $currentSlug = $urlPath === '' ? 'home' : $urlPath;
 $currentPath = $urlPath === '' ? '/' : '/' . $urlPath;
 
+// Page addresses are always lowercase, so send "/About" to "/about"
+// permanently: one address per page for search engines, and no 404 for a
+// capital typed by hand. Real files (images, PDFs) never reach index.php.
+if ($urlPath !== strtolower($urlPath)) {
+    $qs = $_SERVER['QUERY_STRING'] ?? '';
+    header('Location: /' . strtolower($urlPath) . ($qs !== '' ? '?' . $qs : ''), true, 301);
+    exit;
+}
+
 // The home page lives at "/" only: send /home there permanently, so search
 // engines don't see the same page at two addresses.
 if ($urlPath === 'home') {

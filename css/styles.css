@@ -1048,7 +1048,8 @@ figure a.cms-lightbox {
     flex: 0 0 auto;
 }
 
-.cms-tile__heading {
+/* Scoped twice so a theme's .cms-content h3 rule can't restyle it (3.4). */
+.cms-tile .cms-tile__heading {
     margin: 0 0 12px;
     font-size: 1.5em;
     font-weight: 700;
