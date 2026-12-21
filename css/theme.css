@@ -1,0 +1,10 @@
+/* /css/theme.css — this site's own look
+ *
+ * Loaded last, after the SonaCMS core styles (styles.css, navigationA.css,
+ * forms.css) and feature styles (e.g. menus.css), so anything here wins.
+ * SonaCMS upgrades never replace this file. Put brand colours, fonts and
+ * any overrides here, e.g.
+ *
+ *   :root { --cms-menu-heading: #0b3d5c; }
+ *   .site-header { background: #0b3d5c; }
+ */

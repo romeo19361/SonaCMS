@@ -16,11 +16,26 @@ All notable changes to SonaCMS are documented here.
   The list remembers what you opened, per browser. Children now list newest
   first unless a page order has been set (admin list only; site navigation is
   unchanged).
+- **`css/theme.css`** for each site's own look. Loaded last, so it wins, and
+  never replaced by an upgrade. `css/styles.css` is now core and can be
+  replaced safely on upgrade.
+- **Menus styles moved to `css/menus.css`**, loaded automatically and only on
+  pages that show a menu (when the Menus feature is on).
 - **Lowercase addresses.** `/About` now redirects (301) to `/about`, keeping
   any query string, so each page has one address.
 
+### Changed
+
+- **`css/styles.css` reorganised** into a logical order: reset and base,
+  layout, text blocks, media, page furniture, content blocks A–Z, blog list,
+  utility. Each component keeps its phone and tablet rules beside it. Rules
+  are unchanged; checked element by element at desktop, tablet and phone
+  widths, with one intended difference (below).
+
 ### Fixed
 
+- **Buttons are no longer underlined.** The Button block's own "no underline"
+  rule was being overridden by the general link style that came after it.
 - **Tile headings** now keep their own size and spacing; a theme's
   `.cms-content h3` rule was overriding them (as it once did Card titles).
   Tile headings will look larger on sites where the theme had shrunk them.
@@ -28,6 +43,7 @@ All notable changes to SonaCMS are documented here.
 ### Removed
 
 - The empty, unused `SonaCMS/app/save.php`.
+- The unused `css/menu.css` (an old navigation stylesheet nothing loaded).
 
 ---
 

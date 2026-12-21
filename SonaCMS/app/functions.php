@@ -2011,7 +2011,36 @@ JS;
         $out .= '    <link rel="canonical" href="'
             . htmlspecialchars($canonicalBase . $currentPath, ENT_QUOTES) . '">' . "\n";
 
+        // Feature stylesheets load only where they're used (3.4): Menus styles
+        // live in /css/menus.css and come in only on pages showing a menu.
+        if (sonaFeature('menus') && sonaPageHasBlock($page, 'menu')) {
+            $out .= '    <link rel="stylesheet" href="/css/menus.css">' . "\n";
+        }
+
         return $out;
+    }
+
+    /** Does a page contain a block of this type (including inside Columns)? */
+    function sonaPageHasBlock(array $page, string $type): bool
+    {
+        $content = json_decode((string) ($page['content'] ?? ''), true);
+        $find = function (array $blocks) use (&$find, $type): bool {
+            foreach ($blocks as $b) {
+                if (!is_array($b)) {
+                    continue;
+                }
+                if (($b['type'] ?? '') === $type) {
+                    return true;
+                }
+                foreach ((array) ($b['data']['cols'] ?? []) as $col) {
+                    if (is_array($col) && $find((array) ($col['blocks'] ?? []))) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        };
+        return is_array($content) && $find((array) ($content['blocks'] ?? []));
     }
 
     /**

@@ -38,9 +38,11 @@ your-web-root/
 │   └── files/
 │       └── uploads/       ← document downloads (PDF, Word, etc.) land here
 ├── css/
-│   ├── styles.css         ← frontend base styles
+│   ├── styles.css         ← SonaCMS core styles (replaced on upgrade)
 │   ├── navigationA.css    ← navigation + header layout
-│   └── forms.css          ← frontend form styles
+│   ├── forms.css          ← frontend form styles
+│   ├── menus.css          ← Menus feature styles (loaded only on pages with a menu)
+│   └── theme.css          ← YOUR site's own look; loaded last, never replaced
 ├── js/
 │   ├── lightbox.js        ← frontend lightbox for enlargeable images
 │   └── track.js           ← optional Google Analytics bridge for click labels
@@ -371,8 +373,7 @@ bottom; without one, the card is plain and has no button. A card needs a title
 to appear.
 
 **Colours.** By default card titles and buttons use the site's colours. To
-change them for every card on the site, add this to your own CSS (for example
-`css/styles.css`):
+change them for every card on the site, add this to `css/theme.css`:
 
 ```css
 :root {
@@ -586,7 +587,8 @@ These files are yours to edit and **survive CMS upgrades**:
 - `inc/formHandler.php` — form processing
 - `forms/*.php` — form files; any `.php` here appears in the editor's Form
   block automatically
-- `css/*.css` — all frontend styling
+- `css/theme.css` — your site's own look: colours, fonts, overrides. Loaded
+  last, so it wins over the core styles, and never replaced by an upgrade
 - `js/lightbox.js` — frontend lightbox behaviour
 - `js/track.js` — the Google Analytics bridge (optional)
 - `SonaCMS/config.php` — configuration
@@ -600,11 +602,19 @@ To upgrade to a newer release, **replace the `SonaCMS/app/` and
 `SonaCMS/vendor/` folders together, as a pair.** Many features span both (PHP
 logic in `app/`, editor tools in `vendor/`), so replacing only one can leave
 them mismatched. Also copy across any updated stylesheets noted in the
-changelog (`css/styles.css` and `SonaCMS/app/css/styles.css`).
+changelog (`css/styles.css`, `css/menus.css` and `SonaCMS/app/css/styles.css`).
 
-Your `config.php` and your customisations in `/inc/`, `/css/`, and `/forms/`
-are never touched by an upgrade — only the core `app/` and `vendor/` folders
-change.
+Since 3.4, `css/styles.css` is **core** and is replaced on upgrade, so keep
+your own styling in `css/theme.css`. Your `config.php`, `css/theme.css` and
+your customisations in `/inc/` and `/forms/` are never touched by an upgrade.
+
+**Upgrading from 3.3 or earlier:** if you edited `css/styles.css`, move those
+edits into `css/theme.css` before replacing it, and add this line to the
+`<head>` of `index.php` (after `forms.css`), and the same to `inc/404.php`:
+
+```html
+<link rel="stylesheet" href="/css/theme.css">
+```
 
 ### Backing up your site
 
