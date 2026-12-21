@@ -15,6 +15,10 @@ All notable changes to SonaCMS are documented here.
   **+ New Page**. Any section is now one click from any other. Kitchen
   (Menus) logins see just their name and Log out. Wraps neatly on a phone.
   Built once in `SonaCMS/app/admin-bar.php`.
+- **Page status badges.** In the page list, published pages show a mint green
+  **✓ Published** badge and drafts an amber **✕ Draft** badge. A page with no
+  status set now shows as Draft, matching what the site does (only published
+  pages are shown to visitors).
 - **The page editor warns before you leave with unsaved changes**, now that
   the admin bar links everywhere.
 

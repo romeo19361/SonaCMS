@@ -107,10 +107,10 @@ function renderPageRows(array $pages, int $depth = 0, string $parentKey = ''): v
             <td><?php echo $indent; ?><?php if ($kids): ?><button type="button" class="sona-tree-toggle" aria-expanded="false" aria-label="Show or hide the <?php echo $kids; ?> pages under <?php echo htmlspecialchars($page['title'] ?? 'this page'); ?>" title="Show or hide the pages under this one"><span class="sona-tree-toggle__icon" aria-hidden="true"></span><span class="sona-tree-count"><?php echo $kids; ?></span></button> <?php endif; ?><a class="sona-page-title" href="editor.php?file=<?php echo urlencode($key); ?>"><?php echo htmlspecialchars($page['title'] ?? '(untitled)'); ?></a></td>
             <td><?php echo htmlspecialchars($page['slug'] ?? ''); ?></td>
             <td>
-                <?php if (($page['status'] ?? '') === 'draft'): ?>
-                    <span class="sona-status-draft">Draft</span>
+                <?php if (($page['status'] ?? '') === 'published'): ?>
+                    <span class="sona-status sona-status--published"><span aria-hidden="true">&#10003;</span> Published</span>
                 <?php else: ?>
-                    Published
+                    <span class="sona-status sona-status--draft"><span aria-hidden="true">&#10005;</span> Draft</span>
                 <?php endif; ?>
             </td>
             <td><?php echo htmlspecialchars($page['filename']); ?></td>
