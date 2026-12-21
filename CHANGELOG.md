@@ -4,7 +4,13 @@ All notable changes to SonaCMS are documented here.
 
 ---
 
-## [3.4] — unreleased
+## [3.4] — 22 December 2026
+
+> **Upgrading from 3.3:** `css/styles.css` is now core and is replaced on
+> upgrade. If you edited it, move your edits into `css/theme.css` first, and
+> add `<link rel="stylesheet" href="/css/theme.css">` after `forms.css` in the
+> `<head>` of `index.php` and `inc/404.php`. See INSTALL.md, "Upgrading
+> SonaCMS".
 
 ### Added
 
