@@ -2267,3 +2267,62 @@ details[open] > .sona-mi__summary::before {
     overflow: hidden;
     min-height: 3.2em;
 }
+
+/* Page list: search and collapsible children (3.4) */
+.sona-page-search {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 0 0 16px;
+}
+
+.sona-page-search .sona-input {
+    flex: 1 1 auto;
+    max-width: 560px;
+    margin: 0;
+}
+
+.sona-page-search__count {
+    color: #7a8a8e;
+    font-size: 0.9em;
+}
+
+.sona-tree-toggle {
+    background: none;
+    border: 0;
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+    text-align: left;
+}
+
+.sona-tree-toggle:hover {
+    color: #1b7a8c;
+}
+
+.sona-tree-toggle__icon {
+    display: inline-block;
+    width: 1em;
+    color: #7a8a8e;
+    transition: transform 0.15s;
+}
+
+.sona-tree-toggle[aria-expanded="true"] .sona-tree-toggle__icon {
+    transform: rotate(90deg);
+}
+
+.sona-tree-count {
+    display: inline-block;
+    margin-left: 4px;
+    padding: 0 7px;
+    border-radius: 10px;
+    background: #e7f3f4;
+    color: #155b63;
+    font-size: 0.8em;
+    font-weight: normal;
+}
+
+#page-list tr[hidden] {
+    display: none;
+}

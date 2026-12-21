@@ -20,6 +20,7 @@
     <link rel="stylesheet" href="/css/styles.css">
     <link rel="stylesheet" href="/css/navigationA.css">
     <link rel="stylesheet" href="/css/forms.css">
+    <link rel="stylesheet" href="/css/theme.css"><!-- this site's own look; loaded last so it wins -->
 </head>
 <body>
 <header class="site-header">

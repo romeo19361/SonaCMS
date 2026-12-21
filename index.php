@@ -64,6 +64,7 @@ if (!$page) {
     <link rel="stylesheet" href="/css/styles.css">
     <link rel="stylesheet" href="/css/navigationA.css">
     <link rel="stylesheet" href="/css/forms.css">
+    <link rel="stylesheet" href="/css/theme.css"><!-- this site's own look; loaded last so it wins -->
     <!-- Click labels → Google Analytics. Does nothing unless the site runs GA;
          see "Analytics and click tracking" in INSTALL.md. -->
     <script defer src="/js/track.js"></script>

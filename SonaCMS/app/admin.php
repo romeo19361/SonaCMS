@@ -35,16 +35,76 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
 $pages = getPageTree();
 
 /**
+ * Order the page list for the admin (3.4): a set page order wins; pages left
+ * at the default order (99, e.g. most blog posts) sort newest first. Only the
+ * admin list is affected; the site's navigation order is unchanged.
+ */
+function sortAdminPageTree(array $pages): array
+{
+    usort($pages, function (array $a, array $b): int {
+        $byOrder = ((int) ($a['page_order'] ?? 99)) <=> ((int) ($b['page_order'] ?? 99));
+        if ($byOrder !== 0) {
+            return $byOrder;
+        }
+        $byDate = strcmp((string) ($b['date'] ?? ''), (string) ($a['date'] ?? ''));
+        return $byDate !== 0 ? $byDate : strcasecmp((string) ($a['title'] ?? ''), (string) ($b['title'] ?? ''));
+    });
+    foreach ($pages as &$p) {
+        if (!empty($p['children'])) {
+            $p['children'] = sortAdminPageTree($p['children']);
+        }
+    }
+    unset($p);
+    return $pages;
+}
+
+/**
+ * Plain, lower-case text of a page for the page-list search: title, slug,
+ * description and the words inside its blocks. Capped so the list stays light.
+ */
+function adminPageSearchText(array $page): string
+{
+    $parts = [$page['title'] ?? '', $page['slug'] ?? '', $page['filename'] ?? '', $page['meta_description'] ?? '', $page['nav_label'] ?? ''];
+    $content = json_decode((string) ($page['content'] ?? ''), true);
+    $walk = function ($v) use (&$walk, &$parts) {
+        if (is_string($v)) {
+            $parts[] = $v;
+        } elseif (is_array($v)) {
+            foreach ($v as $k => $x) {
+                if ($k === 'type' || $k === 'id' || $k === 'url' || $k === 'file' || $k === 'image') {
+                    continue; // structure and addresses, not words
+                }
+                $walk($x);
+            }
+        }
+    };
+    if (is_array($content)) {
+        $walk($content['blocks'] ?? []);
+    }
+    $text = html_entity_decode(strip_tags(implode(' ', $parts)), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    $text = mb_strtolower(trim(preg_replace('/\s+/u', ' ', $text) ?? ''), 'UTF-8');
+    return mb_substr($text, 0, 4000, 'UTF-8');
+}
+
+$pages = sortAdminPageTree($pages);
+
+/**
  * Recursively render table rows for a page tree, indenting by depth
  * so nested pages are visually distinguishable from top-level ones.
+ * Parents get a toggle to show or hide their children (3.4).
  */
-function renderPageRows(array $pages, int $depth = 0): void
+function renderPageRows(array $pages, int $depth = 0, string $parentKey = ''): void
 {
     foreach ($pages as $page) {
         $indent = str_repeat('&mdash; ', $depth);
+        $key = (string) $page['filename'];
+        $kids = count($page['children'] ?? []);
         ?>
-        <tr>
-            <td><?php echo $indent . htmlspecialchars($page['title'] ?? '(untitled)'); ?></td>
+        <tr class="sona-page-row<?php echo $kids ? ' sona-page-row--parent' : ''; ?>"
+            data-key="<?php echo htmlspecialchars($key); ?>"
+            data-parent="<?php echo htmlspecialchars($parentKey); ?>"
+            data-search="<?php echo htmlspecialchars(adminPageSearchText($page)); ?>">
+            <td><?php echo $indent; ?><?php if ($kids): ?><button type="button" class="sona-tree-toggle" aria-expanded="false" title="Show or hide the pages under this one"><span class="sona-tree-toggle__icon" aria-hidden="true">&#9656;</span> <?php echo htmlspecialchars($page['title'] ?? '(untitled)'); ?> <span class="sona-tree-count"><?php echo $kids; ?></span></button><?php else: ?><?php echo htmlspecialchars($page['title'] ?? '(untitled)'); ?><?php endif; ?></td>
             <td><?php echo htmlspecialchars($page['slug'] ?? ''); ?></td>
             <td>
                 <?php if (($page['status'] ?? '') === 'draft'): ?>
@@ -66,7 +126,7 @@ function renderPageRows(array $pages, int $depth = 0): void
         </tr>
         <?php
         if (!empty($page['children'])) {
-            renderPageRows($page['children'], $depth + 1);
+            renderPageRows($page['children'], $depth + 1, $key);
         }
     }
 }
@@ -106,7 +166,12 @@ function renderPageRows(array $pages, int $depth = 0): void
         <p class="sona-message"><?php echo htmlspecialchars($message); ?></p>
     <?php endif; ?>
 
-    <table class="sona-table">
+    <div class="sona-page-search">
+        <input type="search" id="page-search" class="sona-input" placeholder="Search pages: title, address or any text on the page" aria-label="Search pages" autocomplete="off">
+        <span class="sona-page-search__count" id="page-search-count" aria-live="polite"></span>
+    </div>
+
+    <table class="sona-table" id="page-list">
         <thead>
         <tr>
             <th>Title</th>
@@ -122,8 +187,93 @@ function renderPageRows(array $pages, int $depth = 0): void
         <?php else: ?>
             <?php renderPageRows($pages); ?>
         <?php endif; ?>
+        <tr id="page-search-none" hidden><td colspan="5">No pages match that search.</td></tr>
         </tbody>
     </table>
+
+<script>
+// Page list (3.4): children fold under their parent (remembered per browser)
+// and the search box filters by title, address or page text as you type.
+(function () {
+    var table = document.getElementById('page-list');
+    var input = document.getElementById('page-search');
+    var countEl = document.getElementById('page-search-count');
+    var none = document.getElementById('page-search-none');
+    if (!table || !input) return;
+    var rows = Array.prototype.slice.call(table.querySelectorAll('tr.sona-page-row'));
+    var byKey = {};
+    rows.forEach(function (r) { byKey[r.getAttribute('data-key')] = r; });
+
+    var STORE = 'sonaPagesOpen';
+    var open = {};
+    try { (JSON.parse(localStorage.getItem(STORE) || '[]') || []).forEach(function (k) { open[k] = true; }); } catch (e) {}
+    function remember() {
+        try { localStorage.setItem(STORE, JSON.stringify(Object.keys(open))); } catch (e) {}
+    }
+
+    function parentOf(r) { var k = r.getAttribute('data-parent'); return k ? byKey[k] : null; }
+    function ancestorsOpen(r) {
+        for (var p = parentOf(r); p; p = parentOf(p)) {
+            if (!open[p.getAttribute('data-key')]) return false;
+        }
+        return true;
+    }
+    function setToggle(r, isOpen) {
+        var b = r.querySelector('.sona-tree-toggle');
+        if (b) b.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    }
+
+    function showTree() {
+        rows.forEach(function (r) {
+            r.hidden = !ancestorsOpen(r);
+            setToggle(r, !!open[r.getAttribute('data-key')]);
+        });
+        none.hidden = true;
+        countEl.textContent = '';
+    }
+
+    function search(q) {
+        var words = q.toLowerCase().split(/\s+/).filter(Boolean);
+        var show = {};
+        var hits = 0;
+        rows.forEach(function (r) {
+            var text = r.getAttribute('data-search') || '';
+            if (words.every(function (w) { return text.indexOf(w) !== -1; })) {
+                hits++;
+                show[r.getAttribute('data-key')] = true;
+                for (var p = parentOf(r); p; p = parentOf(p)) show[p.getAttribute('data-key')] = true;
+            }
+        });
+        rows.forEach(function (r) {
+            var k = r.getAttribute('data-key');
+            r.hidden = !show[k];
+            setToggle(r, !!show[k] && r.classList.contains('sona-page-row--parent'));
+        });
+        none.hidden = hits !== 0;
+        countEl.textContent = hits === 1 ? '1 page' : hits + ' pages';
+    }
+
+    table.addEventListener('click', function (e) {
+        var b = e.target.closest('.sona-tree-toggle');
+        if (!b) return;
+        var k = b.closest('tr').getAttribute('data-key');
+        if (input.value.trim() !== '') { input.value = ''; }
+        if (open[k]) { delete open[k]; } else { open[k] = true; }
+        remember();
+        showTree();
+    });
+
+    input.addEventListener('input', function () {
+        var q = input.value.trim();
+        if (q === '') { showTree(); } else { search(q); }
+    });
+    input.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') { input.value = ''; showTree(); }
+    });
+
+    showTree();
+})();
+</script>
 
 </div>
 

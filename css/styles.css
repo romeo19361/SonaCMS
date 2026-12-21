@@ -1,6 +1,6 @@
 /* SonaCMS — https://www.sonacms.com | Copyright (c) 2026 Peter Bishop / Tecky | SPDX-License-Identifier: MIT */
 
-/* /css/styles.css
+/* /css/styles.css — SonaCMS core styles
  *
  * Frontend stylesheet for SonaCMS public-facing pages.
  *
@@ -13,11 +13,21 @@
  *   - tight, consistent block spacing
  * ...while preserving the site's 1280px content width.
  *
+ * This file is SonaCMS core: upgrades replace it. Put a site's own look in
+ * /css/theme.css (loaded last, so it wins). Optional features have their own
+ * files, e.g. /css/menus.css.
+ *
  * Organised as:
  *   1. Reset & base
  *   2. Layout
- *   3. Typography / Editor.js block rendering
- *   4. Utility
+ *   3. Text blocks
+ *   4. Media
+ *   5. Page furniture
+ *   6. Content blocks (A–Z)
+ *   7. Blog list
+ *   8. Utility
+ *
+ * Each component keeps its own tablet/phone rules alongside it.
  */
 
 /* ─── 1. Reset & base ─────────────────────────────────────────────────────── */
@@ -84,7 +94,19 @@ p {
     color: #888;
 }
 
-/* ─── 3. Typography / Editor.js block rendering ──────────────────────────── */
+@media (max-width: 900px) {
+    .site-wrap {
+        padding: 0 24px;
+    }
+}
+
+@media (max-width: 600px) {
+    .site-wrap {
+        padding: 0 16px;
+    }
+}
+
+/* ─── 3. Text blocks (Editor.js typography) ──────────────────────────── */
 
 /*
  * These classes mirror the block types saved by Editor.js. Each rendered
@@ -185,94 +207,6 @@ p {
     color: #888;
 }
 
-/* Image — Editor.js image block: full width of the content column,
-   optional caption below in muted small text */
-.cms-block--image figure {
-    margin: 0;
-}
-
-.cms-block--image img {
-    width: 100%;
-    border-radius: 3px;
-}
-
-.cms-block--image figcaption {
-    margin-top: 6px;
-    font-size: 0.85em;
-    color: #888;
-    text-align: center;
-}
-
-/* Video embed (custom VideoEmbedTool) — 16:9 responsive */
-.cms-block--video .video-container {
-    position: relative;
-    padding-bottom: 56.25%;
-    height: 0;
-    overflow: hidden;
-    max-width: 100%;
-    background: #000;
-    border-radius: 3px;
-}
-
-.cms-block--video .video-container iframe {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    border: 0;
-}
-
-/* Button (custom ButtonTool) */
-.cms-block--button {
-    margin: 1em 0;
-}
-
-.cms-block--button a {
-    display: inline-block;
-    padding: 12px 28px;
-    text-decoration: none;
-    font-size: 0.95em;
-    font-weight: 600;
-    border-radius: 4px;
-    transition: background 0.15s ease, color 0.15s ease;
-}
-
-.cms-block--button a.cms-button--primary {
-    background: #1d202b;
-    color: #ffffff;
-    border: 2px solid #1d202b;
-}
-
-.cms-block--button a.cms-button--primary:hover {
-    background: #383d4f;
-    border-color: #383d4f;
-}
-
-.cms-block--button a.cms-button--secondary {
-    background: transparent;
-    color: #1d202b;
-    border: 2px solid #1d202b;
-}
-
-.cms-block--button a.cms-button--secondary:hover {
-    background: #1d202b;
-    color: #ffffff;
-}
-
-/* Columns (editorjs-columns) */
-.cms-block--columns .cms-columns,
-.cms-columns {
-    display: grid;
-    gap: 40px;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-}
-
-.cms-block--columns .cms-column,
-.cms-column {
-    min-width: 0;
-}
-
 /* Inline formatting inside blocks — match Editor.js inline tools */
 .cms-content a {
     color: #1b7a8c;
@@ -300,147 +234,6 @@ p {
     border-radius: 3px;
     font-size: 0.9em;
     font-family: Menlo, Monaco, Consolas, monospace;
-}
-
-/* ─── 4. Utility ──────────────────────────────────────────────────────────── */
-
-.visually-hidden {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
-}
-
-/* Responsive */
-@media (max-width: 900px) {
-    .site-wrap {
-        padding: 0 24px;
-    }
-
-    .cms-block--columns .cms-columns,
-    .cms-columns {
-        grid-template-columns: 1fr;
-    }
-}
-
-@media (max-width: 600px) {
-    .site-wrap {
-        padding: 0 16px;
-    }
-}
-
-/* Frontend "Powered by SonaCMS" credit line (optional, see inc/footer.php) */
-.site-footer__license {
-    font-size: 0.85em;
-    color: #888;
-    text-align: center;
-    padding: 0;
-}
-
-.site-footer__license a {
-    color: #1b7a8c;
-    text-decoration: none;
-}
-
-.site-footer__license a:hover {
-    text-decoration: underline;
-}
-
-/* Author tile (custom AuthorTool) */
-.cms-block--author {
-    margin: 1.5em 0;
-}
-
-.cms-author-tile {
-    display: flex;
-    align-items: flex-start;
-    gap: 16px;
-    padding: 20px;
-    border: 1px solid #e8e8e8;
-    border-radius: 8px;
-    background: #fafbfc;
-}
-
-.cms-author-tile__pic {
-    flex: 0 0 100px;
-    width: 100px;
-    height: 100px;
-}
-
-.cms-author-tile__pic img {
-    width: 100px !important;
-    height: 100px !important;
-    min-width: 100px;
-    max-width: 100px;
-    border-radius: 50%;
-    object-fit: cover;
-    display: block;
-}
-
-.cms-author-tile__body {
-    flex: 1;
-    min-width: 0;
-}
-
-.cms-author-tile__name {
-    display: block;
-    font-size: 1.15em;
-    font-weight: 700;
-    color: #1d202b;
-    text-decoration: none;
-}
-
-a.cms-author-tile__name:hover {
-    color: #1b7a8c;
-    text-decoration: underline;
-}
-
-/* Reset the global p padding for tile text so lines sit tight together */
-.cms-author-tile__title,
-.cms-author-tile__desc {
-    padding-top: 0;
-    padding-bottom: 0;
-}
-
-.cms-author-tile__title {
-    margin: 2px 0 6px;
-    font-size: 0.9em;
-    color: #1b7a8c;
-    font-weight: 600;
-}
-
-.cms-author-tile__desc {
-    margin: 0;
-    font-size: 0.95em;
-    line-height: 1.6;
-    color: #555;
-}
-
-@media (max-width: 600px) {
-    .cms-author-tile {
-        flex-direction: column;
-        align-items: center;
-        text-align: center;
-    }
-
-    /* Keep the pic centred and correctly sized when stacked */
-    .cms-author-tile__pic {
-        margin: 0 auto;
-        flex: 0 0 100px;
-    }
-
-    /* Reassert padding reset — the global p padding can otherwise creep back
-       in and space the name/title/description apart on mobile */
-    .cms-author-tile__title,
-    .cms-author-tile__desc {
-        padding-top: 0;
-        padding-bottom: 0;
-    }
 }
 
 /* Text alignment (from the editor's alignment tune) */
@@ -476,86 +269,123 @@ a.cms-author-tile__name:hover {
     tab-size: 4;
 }
 
-/* Hero banner (from the page's Hero Image / Title / Subtitle fields) */
-.site-hero {
-    background-size: cover;
-    background-position: center;
+/* Inline file links (from the "Link to file" inline tool). Inherits the normal
+   content-link colour/underline; a small document icon after the text signals
+   it opens a file. Remove the ::after rule if you don't want the icon. */
+.cms-content a.cms-filelink::after {
+    content: "";
+    display: inline-block;
+    width: 0.7em;
+    height: 0.8em;
+    margin-left: 0.3em;
+    vertical-align: -0.05em;
     background-repeat: no-repeat;
-    position: relative;
+    background-position: center;
+    background-size: contain;
+    /* inline SVG document glyph, uses the link colour via currentColor is not
+       possible on background-image, so a neutral tint is used */
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231b7a8c' stroke-width='2'%3E%3Cpath d='M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z'/%3E%3Cpath d='M14 3v5h5'/%3E%3C/svg%3E");
+    opacity: 0.7;
 }
 
-/* Dark overlay so the title/subtitle stay legible over any image.
-   Designers can remove or restyle this freely. */
-.site-hero__overlay {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    text-align: center;
-    min-height: 360px;
-    padding: 60px 24px;
-    background: rgba(0, 0, 0, 0.4);
-    color: #ffffff;
-}
+/* ─── 4. Media ───────────────────────────────────────────────────────────── */
 
-.site-hero__title {
+/* Image — Editor.js image block: full width of the content column,
+   optional caption below in muted small text */
+.cms-block--image figure {
     margin: 0;
-    font-size: 2.5em;
-    font-weight: 700;
-    line-height: 1.15;
-    max-width: 900px;
 }
 
-.site-hero__subtitle {
-    margin: 12px 0 0;
-    font-size: 1.2em;
-    font-weight: 400;
-    line-height: 1.4;
-    max-width: 720px;
-    padding: 0;
+.cms-block--image img {
+    width: 100%;
+    border-radius: 3px;
 }
 
-/* Tablet — trim the hero height and scale text down a step */
-@media (max-width: 900px) {
-    .site-hero__overlay {
-        min-height: 300px;
-        padding: 50px 22px;
-    }
-    .site-hero__title { font-size: 2.1em; }
-    .site-hero__subtitle { font-size: 1.1em; }
+.cms-block--image figcaption {
+    margin-top: 6px;
+    font-size: 0.85em;
+    color: #888;
+    text-align: center;
 }
 
-/* Mobile — compact banner, comfortable text, keep the image focal point
-   toward the top so faces/subjects aren't cropped out of frame */
+/* Image figures + alignment. The image is inline-block so the figure's
+   text-align (set by the alignment tune's cms-align-* class) positions it
+   left / centre / right. Applies to the caption too, which sits under the
+   image and follows the same alignment. */
+.cms-figure {
+    display: block;
+    width: 100%;
+    margin-top: 1.2em;
+    margin-bottom: 1.2em;
+}
+
+.cms-figure figcaption {
+    font-size: 0.9em;
+    color: #666;
+    margin-top: 6px;
+}
+
+/* Image size presets. The FIGURE is constrained to the target width (a
+   percentage of the content column — reliable because the figure is a
+   block-level element), and the image simply fills its figure. Sizing the
+   figure rather than the <img> avoids the percentage-basis problems that occur
+   when the image is wrapped in an inline <a> (link/lightbox modes). */
+
+.cms-figure--small  { width: 30%; }
+.cms-figure--medium { width: 65%; }
+.cms-figure--large  { width: 85%; }
+.cms-figure--xlarge { width: 100%; }
+.cms-figure--full   { width: 100%; }  /* legacy alias for xlarge */
+
+.cms-figure img {
+    width: 100%;
+    height: auto;
+}
+
+/* Alignment of the (possibly smaller) figure within the content column, via
+   auto margins. Only has a visible effect when the figure is narrower than the
+   column (i.e. Small or Medium) — a Full-width figure fills the column and has
+   no room to shift. Uses margin-top/bottom to preserve vertical spacing without
+   the `margin` shorthand resetting the horizontal auto-margins. */
+.cms-figure.cms-align-center {
+    margin-left: auto !important;
+    margin-right: auto !important;
+}
+.cms-figure.cms-align-right {
+    margin-left: auto !important;
+    margin-right: 0 !important;
+}
+.cms-figure.cms-align-left {
+    margin-left: 0 !important;
+    margin-right: auto !important;
+}
+
+/* On narrow screens the smaller sizes relax upward so they don't become
+   postage stamps; large/xlarge are already near-full so they stay. */
 @media (max-width: 600px) {
-    .site-hero {
-        background-position: center top;
-    }
-    .site-hero__overlay {
-        min-height: 220px;
-        padding: 36px 18px;
-        /* Slightly stronger scrim on mobile — text sits over a smaller area
-           so contrast matters more */
-        background: rgba(0, 0, 0, 0.45);
-    }
-    .site-hero__title {
-        font-size: 1.6em;
-        line-height: 1.2;
-    }
-    .site-hero__subtitle {
-        font-size: 0.98em;
-        margin-top: 10px;
-    }
+    .cms-figure--small  { width: 55%; }
+    .cms-figure--medium { width: 80%; }
+    .cms-figure--large  { width: 100%; }
 }
 
-/* Very small phones — tighten once more so nothing overflows */
-@media (max-width: 380px) {
-    .site-hero__overlay {
-        min-height: 190px;
-        padding: 28px 14px;
-    }
-    .site-hero__title { font-size: 1.4em; }
-    .site-hero__subtitle { font-size: 0.92em; }
+/* Video embed (custom VideoEmbedTool) — 16:9 responsive */
+.cms-block--video .video-container {
+    position: relative;
+    padding-bottom: 56.25%;
+    height: 0;
+    overflow: hidden;
+    max-width: 100%;
+    background: #000;
+    border-radius: 3px;
+}
+
+.cms-block--video .video-container iframe {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
 }
 
 /* Gallery grid (custom GalleryTool) — uniform square-crop thumbnails */
@@ -692,6 +522,146 @@ figure a.cms-lightbox {
     .cms-lightbox-overlay__next { right: 8px; }
 }
 
+/* Inline PDF viewer */
+.cms-pdf {
+    margin: 1.4em auto;
+    width: 75%;
+    max-width: 900px;
+}
+.cms-pdf__object {
+    display: block;
+    width: 100%;
+    border: 1px solid #dce2e4;
+    border-radius: 4px;
+}
+
+/* On narrow screens, let it use the full width — 75% is too cramped on mobile */
+@media (max-width: 700px) {
+    .cms-pdf {
+        width: 100%;
+    }
+}
+.cms-pdf__fallback {
+    padding: 24px;
+    text-align: center;
+    background: #f4f6f7;
+    border: 1px solid #dce2e4;
+    border-radius: 4px;
+}
+.cms-pdf__link {
+    display: inline-block;
+    margin-top: 6px;
+    font-weight: 600;
+}
+
+/* Map & Facebook embeds (frontend) */
+.cms-map {
+    margin: 1.2em 0;
+    line-height: 0;
+}
+
+.cms-map iframe {
+    display: block;
+    width: 100%;
+    border-radius: 6px;
+}
+
+.cms-facebook {
+    margin: 1.2em 0;
+    display: flex;
+    justify-content: center;
+}
+
+/* Facebook's plugin has its own fixed width; center it and let it be responsive */
+.cms-facebook .fb-page,
+.cms-facebook .fb-page span,
+.cms-facebook .fb-page iframe {
+    max-width: 100% !important;
+}
+
+/* ─── 5. Page furniture ───────────────────────────────────────────────────── */
+
+/* Hero banner (from the page's Hero Image / Title / Subtitle fields) */
+.site-hero {
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    position: relative;
+}
+
+/* Dark overlay so the title/subtitle stay legible over any image.
+   Designers can remove or restyle this freely. */
+.site-hero__overlay {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    min-height: 360px;
+    padding: 60px 24px;
+    background: rgba(0, 0, 0, 0.4);
+    color: #ffffff;
+}
+
+.site-hero__title {
+    margin: 0;
+    font-size: 2.5em;
+    font-weight: 700;
+    line-height: 1.15;
+    max-width: 900px;
+}
+
+.site-hero__subtitle {
+    margin: 12px 0 0;
+    font-size: 1.2em;
+    font-weight: 400;
+    line-height: 1.4;
+    max-width: 720px;
+    padding: 0;
+}
+
+/* Tablet — trim the hero height and scale text down a step */
+@media (max-width: 900px) {
+    .site-hero__overlay {
+        min-height: 300px;
+        padding: 50px 22px;
+    }
+    .site-hero__title { font-size: 2.1em; }
+    .site-hero__subtitle { font-size: 1.1em; }
+}
+
+/* Mobile — compact banner, comfortable text, keep the image focal point
+   toward the top so faces/subjects aren't cropped out of frame */
+@media (max-width: 600px) {
+    .site-hero {
+        background-position: center top;
+    }
+    .site-hero__overlay {
+        min-height: 220px;
+        padding: 36px 18px;
+        /* Slightly stronger scrim on mobile — text sits over a smaller area
+           so contrast matters more */
+        background: rgba(0, 0, 0, 0.45);
+    }
+    .site-hero__title {
+        font-size: 1.6em;
+        line-height: 1.2;
+    }
+    .site-hero__subtitle {
+        font-size: 0.98em;
+        margin-top: 10px;
+    }
+}
+
+/* Very small phones — tighten once more so nothing overflows */
+@media (max-width: 380px) {
+    .site-hero__overlay {
+        min-height: 190px;
+        padding: 28px 14px;
+    }
+    .site-hero__title { font-size: 1.4em; }
+    .site-hero__subtitle { font-size: 0.92em; }
+}
 
 /* Publish date (shown when a page opts in via "Show publish date") */
 .page-date {
@@ -699,40 +669,6 @@ figure a.cms-lightbox {
     font-size: 0.9em;
     margin-bottom: 1em;
     padding: 0;
-}
-
-/* Download block (custom DownloadTool) — styled download button/link */
-.cms-block--download {
-    margin: 1.2em 0;
-}
-
-.cms-download {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    padding: 12px 18px;
-    background: #f2f5f6;
-    border: 1px solid #d4dcde;
-    border-radius: 6px;
-    text-decoration: none;
-    color: #1d202b;
-    transition: background 0.15s ease, border-color 0.15s ease;
-}
-
-.cms-download:hover {
-    background: #e7f0f1;
-    border-color: #1b7a8c;
-}
-
-.cms-download__icon {
-    font-size: 1.3em;
-    line-height: 1;
-    color: #1b7a8c;
-}
-
-.cms-download__meta {
-    color: #6a7a7f;
-    font-size: 0.85em;
 }
 
 /* Coloured sections (from Section Start / Section End marker blocks).
@@ -793,307 +729,152 @@ figure a.cms-lightbox {
     }
 }
 
-/* Blog / news listing (renderBlogList) — restyle freely to suit your design */
-.cms-bloglist {
-    display: grid;
-    gap: 20px;
-    margin: 1.5em 0;
-    grid-template-columns: 1fr;
+/* Frontend "Powered by SonaCMS" credit line (optional, see inc/footer.php) */
+.site-footer__license {
+    font-size: 0.85em;
+    color: #888;
+    text-align: center;
+    padding: 0;
 }
 
-/* Multi-column grids. Cards become VERTICAL (image on top, text below) — the
-   standard blog-grid look, which reads far better than horizontal cards
-   squeezed side by side. Columns collapse gracefully on smaller screens. */
-.cms-bloglist--cols-2 { grid-template-columns: repeat(2, 1fr); }
-.cms-bloglist--cols-3 { grid-template-columns: repeat(3, 1fr); }
-.cms-bloglist--cols-4 { grid-template-columns: repeat(4, 1fr); }
-
-@media (max-width: 900px) {
-    .cms-bloglist--cols-3,
-    .cms-bloglist--cols-4 { grid-template-columns: repeat(2, 1fr); }
-}
-
-@media (max-width: 600px) {
-    .cms-bloglist--cols-2,
-    .cms-bloglist--cols-3,
-    .cms-bloglist--cols-4 { grid-template-columns: 1fr; }
-}
-
-.cms-bloglist__card {
-    display: flex;
-    gap: 16px;
+.site-footer__license a {
+    color: #1b7a8c;
     text-decoration: none;
-    color: inherit;
-    border: 1px solid #e2e7e9;
+}
+
+.site-footer__license a:hover {
+    text-decoration: underline;
+}
+
+/* ─── 6. Content blocks (A–Z) ──────────────────────────────────────────────── */
+
+/* Author tile (custom AuthorTool) */
+.cms-block--author {
+    margin: 1.5em 0;
+}
+
+.cms-author-tile {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 20px;
+    border: 1px solid #e8e8e8;
     border-radius: 8px;
-    overflow: hidden;
-    background: #fff;
-    transition: box-shadow 0.15s ease, border-color 0.15s ease;
+    background: #fafbfc;
 }
 
-.cms-bloglist__card:hover {
-    border-color: #1b7a8c;
-    box-shadow: 0 4px 14px rgba(15, 92, 102, 0.1);
+.cms-author-tile__pic {
+    flex: 0 0 100px;
+    width: 100px;
+    height: 100px;
 }
 
-.cms-bloglist__image {
-    flex: 0 0 200px;
-    max-width: 200px;
-}
-
-.cms-bloglist__image img {
-    width: 100%;
-    height: 100%;
+.cms-author-tile__pic img {
+    width: 100px !important;
+    height: 100px !important;
+    min-width: 100px;
+    max-width: 100px;
+    border-radius: 50%;
     object-fit: cover;
     display: block;
 }
 
-/* In multi-column grids, cards stack vertically: image on top (fixed height),
-   text below. Applies whenever the list is 2+ columns. */
-.cms-bloglist--cols-2 .cms-bloglist__card,
-.cms-bloglist--cols-3 .cms-bloglist__card,
-.cms-bloglist--cols-4 .cms-bloglist__card {
-    flex-direction: column;
-    gap: 0;
-}
-
-.cms-bloglist--cols-2 .cms-bloglist__image,
-.cms-bloglist--cols-3 .cms-bloglist__image,
-.cms-bloglist--cols-4 .cms-bloglist__image {
-    flex: 0 0 auto;
-    max-width: none;
-    width: 100%;
-    height: 180px;
-}
-
-.cms-bloglist__body {
-    padding: 16px 18px;
+.cms-author-tile__body {
     flex: 1;
     min-width: 0;
 }
 
-.cms-bloglist__title {
-    margin: 0 0 6px;
-    font-size: 1.25em;
-    line-height: 1.25;
-    color: #1d202b;
-}
-
-.cms-bloglist__date {
+.cms-author-tile__name {
     display: block;
-    font-size: 0.85em;
-    color: #8a8a8a;
-    margin-bottom: 8px;
-}
-
-.cms-bloglist__excerpt {
-    margin: 0;
-    padding: 0;
-    color: #4a4a4a;
-    font-size: 0.95em;
-    line-height: 1.5;
-}
-
-.cms-bloglist__empty {
-    color: #8a8a8a;
-    font-style: italic;
-}
-
-/* Pagination */
-.cms-bloglist__pagination {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 18px;
-    margin: 1.5em 0;
-}
-
-.cms-bloglist__pagelink {
-    color: #1b7a8c;
+    font-size: 1.15em;
+    font-weight: 700;
+    color: #1d202b;
     text-decoration: none;
-    font-weight: bold;
 }
 
-.cms-bloglist__pagelink:hover {
+a.cms-author-tile__name:hover {
+    color: #1b7a8c;
     text-decoration: underline;
 }
 
-.cms-bloglist__pageinfo {
-    color: #8a8a8a;
-    font-size: 0.9em;
+/* Reset the global p padding for tile text so lines sit tight together */
+.cms-author-tile__title,
+.cms-author-tile__desc {
+    padding-top: 0;
+    padding-bottom: 0;
 }
 
-/* Stack cards vertically on narrow screens */
+.cms-author-tile__title {
+    margin: 2px 0 6px;
+    font-size: 0.9em;
+    color: #1b7a8c;
+    font-weight: 600;
+}
+
+.cms-author-tile__desc {
+    margin: 0;
+    font-size: 0.95em;
+    line-height: 1.6;
+    color: #555;
+}
+
 @media (max-width: 600px) {
-    .cms-bloglist__card {
+    .cms-author-tile {
         flex-direction: column;
+        align-items: center;
+        text-align: center;
     }
-    .cms-bloglist__image {
-        flex-basis: auto;
-        max-width: none;
-        height: 180px;
+
+    /* Keep the pic centred and correctly sized when stacked */
+    .cms-author-tile__pic {
+        margin: 0 auto;
+        flex: 0 0 100px;
+    }
+
+    /* Reassert padding reset — the global p padding can otherwise creep back
+       in and space the name/title/description apart on mobile */
+    .cms-author-tile__title,
+    .cms-author-tile__desc {
+        padding-top: 0;
+        padding-bottom: 0;
     }
 }
 
-/* Image figures + alignment. The image is inline-block so the figure's
-   text-align (set by the alignment tune's cms-align-* class) positions it
-   left / centre / right. Applies to the caption too, which sits under the
-   image and follows the same alignment. */
-.cms-figure {
-    display: block;
-    width: 100%;
-    margin-top: 1.2em;
-    margin-bottom: 1.2em;
+/* Button (custom ButtonTool) */
+.cms-block--button {
+    margin: 1em 0;
 }
 
-.cms-figure figcaption {
-    font-size: 0.9em;
-    color: #666;
-    margin-top: 6px;
-}
-
-/* Image size presets. The FIGURE is constrained to the target width (a
-   percentage of the content column — reliable because the figure is a
-   block-level element), and the image simply fills its figure. Sizing the
-   figure rather than the <img> avoids the percentage-basis problems that occur
-   when the image is wrapped in an inline <a> (link/lightbox modes). */
-
-.cms-figure--small  { width: 30%; }
-.cms-figure--medium { width: 65%; }
-.cms-figure--large  { width: 85%; }
-.cms-figure--xlarge { width: 100%; }
-.cms-figure--full   { width: 100%; }  /* legacy alias for xlarge */
-
-.cms-figure img {
-    width: 100%;
-    height: auto;
-}
-
-/* Alignment of the (possibly smaller) figure within the content column, via
-   auto margins. Only has a visible effect when the figure is narrower than the
-   column (i.e. Small or Medium) — a Full-width figure fills the column and has
-   no room to shift. Uses margin-top/bottom to preserve vertical spacing without
-   the `margin` shorthand resetting the horizontal auto-margins. */
-.cms-figure.cms-align-center {
-    margin-left: auto !important;
-    margin-right: auto !important;
-}
-.cms-figure.cms-align-right {
-    margin-left: auto !important;
-    margin-right: 0 !important;
-}
-.cms-figure.cms-align-left {
-    margin-left: 0 !important;
-    margin-right: auto !important;
-}
-
-/* On narrow screens the smaller sizes relax upward so they don't become
-   postage stamps; large/xlarge are already near-full so they stay. */
-@media (max-width: 600px) {
-    .cms-figure--small  { width: 55%; }
-    .cms-figure--medium { width: 80%; }
-    .cms-figure--large  { width: 100%; }
-}
-
-/* Map & Facebook embeds (frontend) */
-.cms-map {
-    margin: 1.2em 0;
-    line-height: 0;
-}
-
-.cms-map iframe {
-    display: block;
-    width: 100%;
-    border-radius: 6px;
-}
-
-.cms-facebook {
-    margin: 1.2em 0;
-    display: flex;
-    justify-content: center;
-}
-
-/* Facebook's plugin has its own fixed width; center it and let it be responsive */
-.cms-facebook .fb-page,
-.cms-facebook .fb-page span,
-.cms-facebook .fb-page iframe {
-    max-width: 100% !important;
-}
-
-/* Feature tiles (custom TileTool). Designed to sit inside a Columns block for
-   a row of tiles; a single tile works standalone too. The card, icon circle
-   and accent bar styling are automatic; colours come from the block. */
-.cms-tile {
-    background: #ffffff;
-    border-radius: 6px;
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
-    overflow: hidden;
-    text-align: center;
-    padding: 36px 28px 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    height: 100%;
-}
-
-.cms-tile__circle {
-    width: 84px;
-    height: 84px;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #ffffff;              /* icon colour (SVGs use currentColor) */
-    margin-bottom: 22px;
-    flex: 0 0 auto;
-}
-
-/* Scoped twice so a theme's .cms-content h3 rule can't restyle it (3.4). */
-.cms-tile .cms-tile__heading {
-    margin: 0 0 12px;
-    font-size: 1.5em;
-    font-weight: 700;
-    color: #1d202b;
-    line-height: 1.2;
-}
-
-.cms-tile__text {
-    margin: 0 0 28px;
-    padding: 0;
-    color: #444;
-    font-size: 1em;
-    line-height: 1.5;
-    flex: 1 1 auto;
-}
-
-.cms-tile__accent {
-    width: 100%;
-    height: 6px;
-    margin-top: auto;
-    /* pull out to the card edges (cancel the card's horizontal padding) */
-    margin-left: -28px;
-    margin-right: -28px;
-    width: calc(100% + 56px);
-}
-
-/* Linked tiles — whole card is clickable. Remove link underline/colour from
-   the tile's text, and add a hover lift to signal it's interactive. */
-a.cms-tile,
-a.cms-tile:hover,
-a.cms-tile:visited {
+.cms-block--button a {
+    display: inline-block;
+    padding: 12px 28px;
     text-decoration: none;
-    color: inherit;
-    display: flex;   /* keep the same flex-column layout as a div tile */
+    font-size: 0.95em;
+    font-weight: 600;
+    border-radius: 4px;
+    transition: background 0.15s ease, color 0.15s ease;
 }
 
-a.cms-tile.cms-tile--link {
-    transition: transform 0.15s ease, box-shadow 0.15s ease;
-    cursor: pointer;
+.cms-block--button a.cms-button--primary {
+    background: #1d202b;
+    color: #ffffff;
+    border: 2px solid #1d202b;
 }
 
-a.cms-tile.cms-tile--link:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.14);
+.cms-block--button a.cms-button--primary:hover {
+    background: #383d4f;
+    border-color: #383d4f;
+}
+
+.cms-block--button a.cms-button--secondary {
+    background: transparent;
+    color: #1d202b;
+    border: 2px solid #1d202b;
+}
+
+.cms-block--button a.cms-button--secondary:hover {
+    background: #1d202b;
+    color: #ffffff;
 }
 
 /* Card (custom CardTool) — picture, title, description, button. Generic:
@@ -1194,6 +975,91 @@ a.cms-card.cms-card--link:hover .cms-card__button {
 a.cms-card.cms-card--link:focus-visible {
     outline: 3px solid var(--cms-card-button, #1d202b);
     outline-offset: 3px;
+}
+
+/* Columns (editorjs-columns) */
+.cms-block--columns .cms-columns,
+.cms-columns {
+    display: grid;
+    gap: 40px;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+}
+
+.cms-block--columns .cms-column,
+.cms-column {
+    min-width: 0;
+}
+
+/* Narrow screens: one column */
+@media (max-width: 900px) {
+    .cms-block--columns .cms-columns,
+    .cms-columns {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Columns: 4 and 5 across (3.3). 2 and 3 use the auto-fit grid above. */
+.cms-columns.cms-columns--4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 28px;
+}
+
+.cms-columns.cms-columns--5 {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 24px;
+}
+
+@media (max-width: 1100px) {
+    .cms-columns.cms-columns--4,
+    .cms-columns.cms-columns--5 {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 900px) {
+    .cms-columns.cms-columns--4,
+    .cms-columns.cms-columns--5 {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Download block (custom DownloadTool) — styled download button/link */
+.cms-block--download {
+    margin: 1.2em 0;
+}
+
+.cms-download {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 18px;
+    background: #f2f5f6;
+    border: 1px solid #d4dcde;
+    border-radius: 6px;
+    text-decoration: none;
+    color: #1d202b;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.cms-download:hover {
+    background: #e7f0f1;
+    border-color: #1b7a8c;
+}
+
+.cms-download__icon {
+    font-size: 1.3em;
+    line-height: 1;
+    color: #1b7a8c;
+}
+
+.cms-download__meta {
+    color: #6a7a7f;
+    font-size: 0.85em;
+}
+
+/* Manager-authored embed widgets (Booking.com etc.) */
+.cms-embed {
+    margin: 1.2em 0;
 }
 
 /* Pricing card (custom PricingCardTool). Sits inside a Columns block, two per
@@ -1359,62 +1225,6 @@ a.cms-card.cms-card--link:focus-visible {
     padding: 0 30px;
 }
 
-/* Inline file links (from the "Link to file" inline tool). Inherits the normal
-   content-link colour/underline; a small document icon after the text signals
-   it opens a file. Remove the ::after rule if you don't want the icon. */
-.cms-content a.cms-filelink::after {
-    content: "";
-    display: inline-block;
-    width: 0.7em;
-    height: 0.8em;
-    margin-left: 0.3em;
-    vertical-align: -0.05em;
-    background-repeat: no-repeat;
-    background-position: center;
-    background-size: contain;
-    /* inline SVG document glyph, uses the link colour via currentColor is not
-       possible on background-image, so a neutral tint is used */
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231b7a8c' stroke-width='2'%3E%3Cpath d='M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z'/%3E%3Cpath d='M14 3v5h5'/%3E%3C/svg%3E");
-    opacity: 0.7;
-}
-
-/* Manager-authored embed widgets (Booking.com etc.) */
-.cms-embed {
-    margin: 1.2em 0;
-}
-
-/* Inline PDF viewer */
-.cms-pdf {
-    margin: 1.4em auto;
-    width: 75%;
-    max-width: 900px;
-}
-.cms-pdf__object {
-    display: block;
-    width: 100%;
-    border: 1px solid #dce2e4;
-    border-radius: 4px;
-}
-
-/* On narrow screens, let it use the full width — 75% is too cramped on mobile */
-@media (max-width: 700px) {
-    .cms-pdf {
-        width: 100%;
-    }
-}
-.cms-pdf__fallback {
-    padding: 24px;
-    text-align: center;
-    background: #f4f6f7;
-    border: 1px solid #dce2e4;
-    border-radius: 4px;
-}
-.cms-pdf__link {
-    display: inline-block;
-    margin-top: 6px;
-    font-weight: 600;
-}
-
 /* Social icons (custom SocialTool) */
 .cms-block--social {
     display: flex;
@@ -1447,322 +1257,237 @@ a.cms-card.cms-card--link:focus-visible {
     outline: 2px solid currentColor;
     outline-offset: 3px;
 }
-/* Menu (custom MenuTool, 3.3) — restaurant/café menus kept on the Menus
-   screen and shown live. Two columns on desktop, one on a phone. A photo is
-   optional: without one the item is a plain text row, no gap.
 
-   Site-wide colours: set these in your own CSS, e.g.
-       :root { --cms-menu-heading: #0b3d5c; --cms-menu-price: #0b3d5c; --cms-menu-tag: #3a7d2c; } */
-.cms-menu {
-    margin: 0 0 1.5em;
-}
-
-/* The theme pads every <p>; menu text sets its own spacing. */
-.cms-menu p {
-    padding-top: 0;
-    padding-bottom: 0;
-}
-
-.cms-menu .cms-menu__intro {
-    margin: 0 0 1.25em;
-    font-weight: 600;
-    text-align: center;
-}
-
-.cms-menu--columns .cms-menu__sections {
-    columns: 2;
-    column-gap: 3em;
-}
-
-.cms-menu__section {
-    break-inside: avoid;
-    margin: 0 0 1.75em;
-}
-
-.cms-menu__section-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 0.25em 1em;
-    border-bottom: 2px solid currentColor;
-    margin: 0 0 0.6em;
-    padding-bottom: 0.2em;
-}
-
-/* Scoped twice so a theme's .cms-content h3 rule can't restyle it. */
-.cms-menu .cms-menu__heading {
-    margin: 0;
-    font-size: 1.25em;
-    line-height: 1.25;
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
-    color: var(--cms-menu-heading, inherit);
-}
-
-.cms-menu .cms-menu__note {
-    margin: 0 0 0.75em;
-    font-style: italic;
-    opacity: 0.85;
-}
-
-.cms-menu .cms-menu__items {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-}
-
-.cms-menu .cms-menu__item {
-    display: flex;
-    gap: 0.9em;
-    align-items: flex-start;
-    margin: 0 0 1em;
-    padding: 0;
-}
-
-.cms-menu__photo {
-    flex: 0 0 72px;
-    display: block;
-    line-height: 0;
-}
-
-.cms-menu__photo img {
-    width: 72px;
-    height: 72px;
-    object-fit: cover;
+/* Feature tiles (custom TileTool). Designed to sit inside a Columns block for
+   a row of tiles; a single tile works standalone too. The card, icon circle
+   and accent bar styling are automatic; colours come from the block. */
+.cms-tile {
+    background: #ffffff;
     border-radius: 6px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+    overflow: hidden;
+    text-align: center;
+    padding: 36px 28px 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    height: 100%;
 }
 
-.cms-menu__body {
+.cms-tile__circle {
+    width: 84px;
+    height: 84px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;              /* icon colour (SVGs use currentColor) */
+    margin-bottom: 22px;
+    flex: 0 0 auto;
+}
+
+/* Scoped twice so a theme's .cms-content h3 rule can't restyle it (3.4). */
+.cms-tile .cms-tile__heading {
+    margin: 0 0 12px;
+    font-size: 1.5em;
+    font-weight: 700;
+    color: #1d202b;
+    line-height: 1.2;
+}
+
+.cms-tile__text {
+    margin: 0 0 28px;
+    padding: 0;
+    color: #444;
+    font-size: 1em;
+    line-height: 1.5;
     flex: 1 1 auto;
+}
+
+.cms-tile__accent {
+    width: 100%;
+    height: 6px;
+    margin-top: auto;
+    /* pull out to the card edges (cancel the card's horizontal padding) */
+    margin-left: -28px;
+    margin-right: -28px;
+    width: calc(100% + 56px);
+}
+
+/* Linked tiles — whole card is clickable. Remove link underline/colour from
+   the tile's text, and add a hover lift to signal it's interactive. */
+a.cms-tile,
+a.cms-tile:hover,
+a.cms-tile:visited {
+    text-decoration: none;
+    color: inherit;
+    display: flex;   /* keep the same flex-column layout as a div tile */
+}
+
+a.cms-tile.cms-tile--link {
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    cursor: pointer;
+}
+
+a.cms-tile.cms-tile--link:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.14);
+}
+
+/* ─── 7. Blog list ────────────────────────────────────────────────────────── */
+
+/* Blog / news listing (renderBlogList) — restyle freely to suit your design */
+.cms-bloglist {
+    display: grid;
+    gap: 20px;
+    margin: 1.5em 0;
+    grid-template-columns: 1fr;
+}
+
+/* Multi-column grids. Cards become VERTICAL (image on top, text below) — the
+   standard blog-grid look, which reads far better than horizontal cards
+   squeezed side by side. Columns collapse gracefully on smaller screens. */
+.cms-bloglist--cols-2 { grid-template-columns: repeat(2, 1fr); }
+.cms-bloglist--cols-3 { grid-template-columns: repeat(3, 1fr); }
+.cms-bloglist--cols-4 { grid-template-columns: repeat(4, 1fr); }
+
+@media (max-width: 900px) {
+    .cms-bloglist--cols-3,
+    .cms-bloglist--cols-4 { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 600px) {
+    .cms-bloglist--cols-2,
+    .cms-bloglist--cols-3,
+    .cms-bloglist--cols-4 { grid-template-columns: 1fr; }
+}
+
+.cms-bloglist__card {
+    display: flex;
+    gap: 16px;
+    text-decoration: none;
+    color: inherit;
+    border: 1px solid #e2e7e9;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #fff;
+    transition: box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.cms-bloglist__card:hover {
+    border-color: #1b7a8c;
+    box-shadow: 0 4px 14px rgba(15, 92, 102, 0.1);
+}
+
+.cms-bloglist__image {
+    flex: 0 0 200px;
+    max-width: 200px;
+}
+
+.cms-bloglist__image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+/* In multi-column grids, cards stack vertically: image on top (fixed height),
+   text below. Applies whenever the list is 2+ columns. */
+.cms-bloglist--cols-2 .cms-bloglist__card,
+.cms-bloglist--cols-3 .cms-bloglist__card,
+.cms-bloglist--cols-4 .cms-bloglist__card {
+    flex-direction: column;
+    gap: 0;
+}
+
+.cms-bloglist--cols-2 .cms-bloglist__image,
+.cms-bloglist--cols-3 .cms-bloglist__image,
+.cms-bloglist--cols-4 .cms-bloglist__image {
+    flex: 0 0 auto;
+    max-width: none;
+    width: 100%;
+    height: 180px;
+}
+
+.cms-bloglist__body {
+    padding: 16px 18px;
+    flex: 1;
     min-width: 0;
 }
 
-.cms-menu__row {
-    line-height: 1.35;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 0.15em 1em;
+.cms-bloglist__title {
+    margin: 0 0 6px;
+    font-size: 1.25em;
+    line-height: 1.25;
+    color: #1d202b;
 }
 
-.cms-menu__name {
-    font-weight: 700;
+.cms-bloglist__date {
+    display: block;
+    font-size: 0.85em;
+    color: #8a8a8a;
+    margin-bottom: 8px;
 }
 
-.cms-menu__prices {
-    margin-left: auto;
-    white-space: nowrap;
-    font-weight: 700;
-    color: var(--cms-menu-price, inherit);
-}
-
-.cms-menu__price + .cms-menu__price {
-    margin-left: 0.75em;
-}
-
-.cms-menu__price-label {
-    font-size: 0.8em;
-    font-weight: 600;
-    opacity: 0.75;
-}
-
-.cms-menu__tags {
-    white-space: nowrap;
-}
-
-.cms-menu__tag {
-    display: inline-block;
-    margin-left: 0.25em;
-    padding: 0 0.35em;
-    border: 1px solid var(--cms-menu-tag, #3a7d2c);
-    border-radius: 3px;
-    color: var(--cms-menu-tag, #3a7d2c);
-    font-size: 0.7em;
-    font-weight: 700;
-    line-height: 1.5;
-    text-decoration: none;
-    vertical-align: middle;
-}
-
-.cms-menu .cms-menu__desc,
-.cms-menu .cms-menu__extra,
-.cms-menu .cms-menu__sold-out {
-    margin: 0.1em 0 0;
-    line-height: 1.45;
-}
-
-.cms-menu__extra {
-    font-style: italic;
+.cms-bloglist__excerpt {
+    margin: 0;
+    padding: 0;
+    color: #4a4a4a;
     font-size: 0.95em;
+    line-height: 1.5;
 }
 
-.cms-menu__sold-out {
-    font-weight: 700;
-    font-size: 0.85em;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: #b42318;
+.cms-bloglist__empty {
+    color: #8a8a8a;
+    font-style: italic;
 }
 
-.cms-menu__item.is-sold-out .cms-menu__name,
-.cms-menu__item.is-sold-out .cms-menu__prices,
-.cms-menu__item.is-sold-out .cms-menu__desc {
-    opacity: 0.55;
-}
-
-.cms-menu .cms-menu__key {
+/* Pagination */
+.cms-bloglist__pagination {
     display: flex;
-    flex-wrap: wrap;
+    align-items: center;
     justify-content: center;
-    gap: 0.4em 1.25em;
-    margin: 0.5em 0 0;
-    padding-top: 0.75em;
-    border-top: 1px solid rgba(0, 0, 0, 0.15);
+    gap: 18px;
+    margin: 1.5em 0;
+}
+
+.cms-bloglist__pagelink {
+    color: #1b7a8c;
+    text-decoration: none;
+    font-weight: bold;
+}
+
+.cms-bloglist__pagelink:hover {
+    text-decoration: underline;
+}
+
+.cms-bloglist__pageinfo {
+    color: #8a8a8a;
     font-size: 0.9em;
 }
 
-.cms-menu__key .cms-menu__tag {
-    margin-left: 0;
-}
-
-.cms-menu .cms-menu__footer {
-    margin: 0.75em 0 0;
-    font-size: 0.85em;
-    text-align: center;
-    opacity: 0.8;
-}
-
-@media (max-width: 760px) {
-    .cms-menu--columns .cms-menu__sections {
-        columns: 1;
+/* Stack cards vertically on narrow screens */
+@media (max-width: 600px) {
+    .cms-bloglist__card {
+        flex-direction: column;
     }
-
-    .cms-menu__photo {
-        flex-basis: 60px;
-    }
-
-    .cms-menu__photo img {
-        width: 60px;
-        height: 60px;
+    .cms-bloglist__image {
+        flex-basis: auto;
+        max-width: none;
+        height: 180px;
     }
 }
 
-/* Menu: Print / Save as PDF (3.3) */
-.cms-menu__print-title,
-.cms-menu__print-meta {
-    display: none;
-}
+/* ─── 8. Utility ──────────────────────────────────────────────────────────── */
 
-.cms-menu .cms-menu__print {
-    margin: 1em 0 0;
-    text-align: center;
-}
-
-.cms-menu__print-btn {
-    font: inherit;
-    font-size: 0.9em;
-    padding: 0.45em 1.1em;
-    border: 1px solid currentColor;
-    border-radius: 4px;
-    background: transparent;
-    color: inherit;
-    cursor: pointer;
-    opacity: 0.8;
-}
-
-.cms-menu__print-btn:hover {
-    opacity: 1;
-}
-
-@media print {
-    @page {
-        margin: 12mm;
-    }
-
-    /* Only the chosen menu prints (the button tags everything else). */
-    .cms-print-hide {
-        display: none !important;
-    }
-
-    .cms-menu {
-        font-size: 10pt;
-        color: #000;
-    }
-
-    .cms-menu .cms-menu__print-title {
-        display: block;
-        margin: 0 0 0.4em;
-        font-size: 18pt;
-        font-weight: 700;
-        text-align: center;
-    }
-
-    .cms-menu--columns .cms-menu__sections {
-        columns: 2 !important;          /* A4 is narrower than the phone breakpoint */
-        column-gap: 2em;
-    }
-
-    .cms-menu__section {
-        break-inside: avoid;
-        page-break-inside: avoid;
-        margin-bottom: 1.1em;
-    }
-
-    .cms-menu .cms-menu__item {
-        margin-bottom: 0.5em;
-    }
-
-    /* Prices and tags exactly as typed, no photos, no button. "Sold out" is a
-       today thing, so the print shows those items normally. */
-    .cms-menu__photo,
-    .cms-menu .cms-menu__print,
-    .cms-menu .cms-menu__sold-out {
-        display: none !important;
-    }
-
-    .cms-menu__item.is-sold-out .cms-menu__name,
-    .cms-menu__item.is-sold-out .cms-menu__prices,
-    .cms-menu__item.is-sold-out .cms-menu__desc {
-        opacity: 1;
-    }
-
-    .cms-menu__tag {
-        color: #000;
-        border-color: #000;
-    }
-
-    .cms-menu .cms-menu__print-meta {
-        display: block;
-        margin: 1em 0 0;
-        font-size: 8pt;
-        text-align: center;
-        color: #444;
-    }
-}
-
-/* Columns: 4 and 5 across (3.3). 2 and 3 use the auto-fit grid above. */
-.cms-columns.cms-columns--4 {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 28px;
-}
-
-.cms-columns.cms-columns--5 {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 24px;
-}
-
-@media (max-width: 1100px) {
-    .cms-columns.cms-columns--4,
-    .cms-columns.cms-columns--5 {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-}
-
-@media (max-width: 900px) {
-    .cms-columns.cms-columns--4,
-    .cms-columns.cms-columns--5 {
-        grid-template-columns: 1fr;
-    }
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
 }
