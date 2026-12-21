@@ -95,16 +95,7 @@ $authors = getAllAuthors();
 <body class="sona-admin">
 <div class="sona-wrap">
 
-    <div class="sona-top-bar">
-        <div class="sona-top-bar__brand">
-            <a href="admin.php" class="sona-brand-link"><img src="images/SonaCMS.svg" alt="SonaCMS" class="sona-brand-logo"></a>
-            <h2><?php echo $isEditing ? 'Edit Author' : 'Authors'; ?></h2>
-        </div>
-        <div>
-            <a href="admin.php">&larr; Back to pages</a>
-            <a href="logout.php">Log out</a>
-        </div>
-    </div>
+    <?php require_once __DIR__ . '/admin-bar.php'; sonaAdminBar('authors', $isEditing ? 'Edit Author' : 'Authors'); ?>
 
     <?php if ($error): ?>
         <p class="sona-error"><?php echo htmlspecialchars($error); ?></p>

@@ -61,7 +61,7 @@ function buildPageUrl(array $page, array $allPages): string
 /**
  * navigationA — recursive ul/li navigation with nested ul for child pages.
  *
- * Renders only pages where show_in_nav is true.
+ * Renders only published pages with show_in_nav ticked (drafts never show).
  * Uses nav_label if set, falls back to title, then filename.
  * Adds a class of "has-children" to any li that contains sub-pages.
  * Adds a class of "active" to the li whose full URL matches the current path.
@@ -74,6 +74,19 @@ function buildPageUrl(array $page, array $allPages): string
  *                                 on first call if not provided.
  * @return string HTML string — echo it directly in your template.
  */
+/**
+ * Should this page appear in the navigation? Only when it's published AND
+ * "Show in navigation" is ticked. A draft never shows, whatever the tick box
+ * says: its link would only lead to a "page not found" (3.5).
+ */
+function navAShowsPage(array $page): bool
+{
+    if (($page['status'] ?? '') !== 'published') {
+        return false;
+    }
+    return !(isset($page['show_in_nav']) && $page['show_in_nav'] === false);
+}
+
 function navigationA(array $pages, int $depth = 0, ?string $currentPath = null, array $allPages = []): string
 {
     // Auto-detect current path on first call
@@ -107,8 +120,8 @@ function navigationA(array $pages, int $depth = 0, ?string $currentPath = null, 
     }
 
     foreach ($pages as $page) {
-        // Skip pages explicitly hidden from navigation
-        if (isset($page['show_in_nav']) && $page['show_in_nav'] === false) {
+        // Skip drafts and pages hidden from navigation
+        if (!navAShowsPage($page)) {
             continue;
         }
 
@@ -129,7 +142,7 @@ function navigationA(array $pages, int $depth = 0, ?string $currentPath = null, 
         $visibleChildren = [];
         if ($depth === 0 && !empty($page['children'])) {
             foreach ($page['children'] as $child) {
-                if (!(isset($child['show_in_nav']) && $child['show_in_nav'] === false)) {
+                if (navAShowsPage($child)) {
                     $visibleChildren[] = $child;
                 }
             }

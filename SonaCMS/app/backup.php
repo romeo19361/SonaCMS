@@ -294,16 +294,7 @@ $csrf = htmlspecialchars($_SESSION['csrf_token'] ?? '');
 <body class="sona-admin">
 <div class="sona-wrap sona-wrap--wide">
 
-    <div class="sona-top-bar">
-        <div class="sona-top-bar__brand">
-            <a href="admin.php" class="sona-brand-link"><img src="images/SonaCMS.svg" alt="SonaCMS" class="sona-brand-logo"></a>
-            <h2>Backup</h2>
-        </div>
-        <div>
-            <a href="admin.php">Pages</a>
-            <a href="logout.php">Log out</a>
-        </div>
-    </div>
+    <?php require_once __DIR__ . '/admin-bar.php'; sonaAdminBar('backup', 'Backup'); ?>
 
     <div class="sona-backup">
         <p class="sona-backup__lead">

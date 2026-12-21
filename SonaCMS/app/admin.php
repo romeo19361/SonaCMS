@@ -142,25 +142,7 @@ function renderPageRows(array $pages, int $depth = 0, string $parentKey = ''): v
 <body class="sona-admin">
 <div class="sona-wrap sona-wrap--wide">
 
-    <div class="sona-top-bar">
-        <div class="sona-top-bar__brand">
-            <a href="admin.php" class="sona-brand-link"><img src="images/SonaCMS.svg" alt="SonaCMS" class="sona-brand-logo"></a>
-            <h2>Pages</h2>
-        </div>
-        <div>
-            <a class="sona-btn" href="editor.php">+ New Page</a>
-            <a href="authors.php">Authors</a>
-            <?php if (sonaFeature('menus')): ?><a href="menus.php">Menus</a><?php endif; ?>
-            <a href="files.php">Files</a>
-            <?php if (isManager()): ?>
-                <a href="users-admin.php">Users</a>
-                <a href="activity-log.php">Activity</a>
-                <a href="backup.php">Backup</a>
-            <?php endif; ?>
-            <span class="sona-whoami"><?php echo htmlspecialchars(currentUserName()); ?><?php echo ' (' . currentRoleLabel() . ')'; ?></span>
-            <a href="logout.php">Log out</a>
-        </div>
-    </div>
+    <?php require_once __DIR__ . '/admin-bar.php'; sonaAdminBar('pages', 'Pages'); ?>
 
     <?php if ($message): ?>
         <p class="sona-message"><?php echo htmlspecialchars($message); ?></p>

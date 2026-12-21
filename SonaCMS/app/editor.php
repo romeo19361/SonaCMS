@@ -199,13 +199,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <body class="sona-admin">
 <div class="sona-wrap">
 
-    <div class="sona-top-bar">
-        <div class="sona-top-bar__brand">
-            <a href="admin.php" class="sona-brand-link"><img src="images/SonaCMS.svg" alt="SonaCMS" class="sona-brand-logo"></a>
-            <h2><?php echo $isNew ? 'New Page' : 'Edit Page'; ?></h2>
-        </div>
-        <a href="admin.php">&larr; Back to list</a>
-    </div>
+    <?php require_once __DIR__ . '/admin-bar.php'; sonaAdminBar('pages', $isNew ? 'New Page' : 'Edit Page'); ?>
 
     <?php if ($error): ?>
         <p class="sona-error"><?php echo htmlspecialchars($error); ?></p>
@@ -475,8 +469,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // file via the browser's native viewer; no raw-code security concern).
     column_tools.pdf = { class: PdfTool };
 
+    // Unsaved-changes guard (3.5): the admin bar now links to every section,
+    // so warn before leaving a page with edits that haven't been saved.
+    // Some blocks report a change while they first draw, so only count changes
+    // once the editor has finished loading.
+    window.sonaPageDirty = false;
+    let sonaTrackChanges = false;
     const editor = new EditorJS({
         holder: 'editorjs',
+        onChange: function () { if (sonaTrackChanges) window.sonaPageDirty = true; },
         data: initialData,
         tools: {
             alignment: { class: AlignmentTune },
@@ -578,9 +579,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // Serialize Editor.js blocks into the hidden 'content' field before the
     // form submits. editor.save() is async, so we intercept submit, stop it,
     // wait for the save, then submit the form programmatically.
+    editor.isReady.then(function () {
+        setTimeout(function () { sonaTrackChanges = true; window.sonaPageDirty = false; }, 800);
+    });
+    document.querySelector('form').addEventListener('input', function () { if (sonaTrackChanges) window.sonaPageDirty = true; });
+    window.addEventListener('beforeunload', function (e) {
+        if (window.sonaPageDirty) { e.preventDefault(); e.returnValue = ''; }
+    });
+
     document.querySelector('form').addEventListener('submit', function (event) {
         event.preventDefault();
         const form = event.target;
+        window.sonaPageDirty = false;
 
         editor.save().then((outputData) => {
             document.getElementById('content').value = JSON.stringify(outputData);
