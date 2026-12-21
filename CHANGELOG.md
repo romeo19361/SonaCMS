@@ -4,14 +4,7 @@ All notable changes to SonaCMS are documented here.
 
 ---
 
-## [3.4.1] — 22 December 2026
-
-### Changed
-
-- **Page list: titles open the page in the editor**, on every row. Folding is
-  now its own small button beside a parent's title (▸ closed, ▾ open, with the
-  number of pages under it), so clicking a parent's title no longer folds it
-  instead of opening it.
+## [3.4.2] — 22 December 2026
 
 ### Removed
 
@@ -20,6 +13,17 @@ All notable changes to SonaCMS are documented here.
   retired in 3.0 but still sitting beside the current files. `LICENSE` (MIT)
   and `THIRD-PARTY-LICENSES.md` are the only licence files. If an older
   install still has the two removed files, delete them.
+
+---
+
+## [3.4.1] — 22 December 2026
+
+### Changed
+
+- **Page list: titles open the page in the editor**, on every row. Folding is
+  now its own small button beside a parent's title (▸ closed, ▾ open, with the
+  number of pages under it), so clicking a parent's title no longer folds it
+  instead of opening it.
 
 > **Upgrading:** replace `SonaCMS/app/admin.php` and `SonaCMS/app/css/styles.css`
 > together, then hard-refresh (Ctrl+Shift+R) so the browser picks up the new
