@@ -4,6 +4,33 @@ All notable changes to SonaCMS are documented here.
 
 ---
 
+## [3.4] — unreleased
+
+### Added
+
+- **Page list search.** A search box above the page list filters as you
+  type, matching titles, addresses and the text inside pages. Parents of a
+  matching page are shown with it.
+- **Collapsible child pages.** A page with pages under it (e.g. News and its
+  posts) shows a count and a toggle; its children stay folded until opened.
+  The list remembers what you opened, per browser. Children now list newest
+  first unless a page order has been set (admin list only; site navigation is
+  unchanged).
+- **Lowercase addresses.** `/About` now redirects (301) to `/about`, keeping
+  any query string, so each page has one address.
+
+### Fixed
+
+- **Tile headings** now keep their own size and spacing; a theme's
+  `.cms-content h3` rule was overriding them (as it once did Card titles).
+  Tile headings will look larger on sites where the theme had shrunk them.
+
+### Removed
+
+- The empty, unused `SonaCMS/app/save.php`.
+
+---
+
 ## [3.3] — 20 December 2026
 
 ### Added
