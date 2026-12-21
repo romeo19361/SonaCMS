@@ -13,6 +13,14 @@ All notable changes to SonaCMS are documented here.
   number of pages under it), so clicking a parent's title no longer folds it
   instead of opening it.
 
+### Removed
+
+- **`LICENSE.md` and `THIRD-PARTY-LICENCES.md` removed from the repository.**
+  They were the pre-3.0 commercial licence and its old third-party list,
+  retired in 3.0 but still sitting beside the current files. `LICENSE` (MIT)
+  and `THIRD-PARTY-LICENSES.md` are the only licence files. If an older
+  install still has the two removed files, delete them.
+
 > **Upgrading:** replace `SonaCMS/app/admin.php` and `SonaCMS/app/css/styles.css`
 > together, then hard-refresh (Ctrl+Shift+R) so the browser picks up the new
 > admin styles.
