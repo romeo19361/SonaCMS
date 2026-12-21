@@ -319,11 +319,6 @@ body.sona-admin {
     background: #f3f7f8;
 }
 
-.sona-status-draft {
-    color: #1b7a8c;
-    font-style: italic;
-}
-
 .sona-table .sona-actions {
     white-space: nowrap;
 }
@@ -2428,4 +2423,30 @@ a.sona-page-title:hover {
 
 #page-list tr[hidden] {
     display: none;
+}
+
+/* Page status badges (3.5): mint green ✓ Published, amber ✕ Draft */
+.sona-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    font-size: 0.85em;
+    font-weight: 600;
+    line-height: 1.4;
+    white-space: nowrap;
+}
+
+.sona-status--published {
+    background: #d9f7e8;
+    border-color: #9fe3c0;
+    color: #0f6b3d;
+}
+
+.sona-status--draft {
+    background: #fff1cc;
+    border-color: #f3c969;
+    color: #8a5a00;
 }
