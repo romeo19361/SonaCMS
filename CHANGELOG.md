@@ -4,6 +4,17 @@ All notable changes to SonaCMS are documented here.
 
 ---
 
+## [3.5] — unreleased
+
+### Fixed
+
+- **Draft pages no longer appear in the site menu.** A page saved as a draft
+  with "Show in navigation" ticked used to show in the menu anyway, linking
+  to a "page not found". The menu now shows only published pages. A parent
+  whose only children are drafts no longer gets a dropdown.
+
+---
+
 ## [3.4.2] — 22 December 2026
 
 ### Removed
