@@ -293,18 +293,7 @@ function menuSectionEditor(array $s, array $labels, array $tags, string $today):
 <body class="sona-admin sona-menus">
 <div class="sona-wrap">
 
-    <div class="sona-top-bar">
-        <div class="sona-top-bar__brand">
-            <a href="menus.php" class="sona-brand-link"><img src="images/SonaCMS.svg" alt="SonaCMS" class="sona-brand-logo"></a>
-            <h2><?php echo $menu ? menuE($menu['name']) : ($showTags ? 'Menu tags' : 'Menus'); ?></h2>
-        </div>
-        <div>
-            <?php if ($menu || $showTags): ?><a href="menus.php">&larr; All menus</a><?php endif; ?>
-            <?php if ($canManage): ?><a href="admin.php">Pages</a><?php endif; ?>
-            <span class="sona-whoami"><?php echo menuE(currentUserName()) . ' (' . currentRoleLabel() . ')'; ?></span>
-            <a href="logout.php">Log out</a>
-        </div>
-    </div>
+    <?php require_once __DIR__ . '/admin-bar.php'; sonaAdminBar('menus', $menu ? $menu['name'] : ($showTags ? 'Menu tags' : 'Menus'), ($menu || $showTags) ? '<a class="sona-nav-link" href="menus.php">&larr; All menus</a>' : ''); ?>
 
     <?php if ($error): ?><p class="sona-error"><?php echo menuE($error); ?></p><?php endif; ?>
     <?php if ($message): ?><p class="sona-message"><?php echo menuE($message); ?></p><?php endif; ?>

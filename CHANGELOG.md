@@ -4,7 +4,19 @@ All notable changes to SonaCMS are documented here.
 
 ---
 
-## [3.5] — unreleased
+## [3.5] — 22 December 2026
+
+### Changed
+
+- **New admin bar on every admin screen.** Logo and screen title on the left;
+  who's logged in and a red **Log out** button on the right. Below, every
+  section as a clear button (Pages, Authors, Menus, Files, then Users,
+  Activity, Backup for managers), with the current one highlighted, plus
+  **+ New Page**. Any section is now one click from any other. Kitchen
+  (Menus) logins see just their name and Log out. Wraps neatly on a phone.
+  Built once in `SonaCMS/app/admin-bar.php`.
+- **The page editor warns before you leave with unsaved changes**, now that
+  the admin bar links everywhere.
 
 ### Fixed
 

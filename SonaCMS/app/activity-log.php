@@ -37,19 +37,7 @@ function fmtActivityTime(string $iso): string
 <body class="sona-admin">
 <div class="sona-wrap sona-wrap--wide">
 
-    <div class="sona-top-bar">
-        <div class="sona-top-bar__brand">
-            <a href="admin.php" class="sona-brand-link"><img src="images/SonaCMS.svg" alt="SonaCMS" class="sona-brand-logo"></a>
-            <h2>Activity</h2>
-        </div>
-        <div>
-            <a href="admin.php">Pages</a>
-            <a href="authors.php">Authors</a>
-            <a href="files.php">Files</a>
-            <a href="users-admin.php">Users</a>
-            <a href="logout.php">Log out</a>
-        </div>
-    </div>
+    <?php require_once __DIR__ . '/admin-bar.php'; sonaAdminBar('activity', 'Activity'); ?>
 
     <p class="sona-help">
         A record of changes made in the CMS &mdash; who did what, and when. Newest first.
