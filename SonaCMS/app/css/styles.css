@@ -95,8 +95,10 @@ body.sona-admin {
 .sona-btn--logout {
     background: #c0392b;
     color: #ffffff;
-    padding: 8px 16px;
-    font-size: 0.9em;
+    padding: 4px 10px;
+    font-size: 0.85em;
+    line-height: 1.4;
+    min-height: 0;              /* the Menus screen's big phone buttons don't apply */
 }
 
 .sona-top-bar a.sona-btn--logout:hover,
