@@ -32,6 +32,37 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     }
 }
 
+// Flip a page between draft and published from the list (3.5): the status
+// badge is a button. Only the status changes; the rest of the page is untouched.
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'toggle_status') {
+    if (!isset($_POST['csrf_token']) || !hash_equals((string) $_SESSION['csrf_token'], (string) $_POST['csrf_token'])) {
+        $message = "Security check failed. Please try again.";
+    } else {
+        $filename = basename((string) ($_POST['filename'] ?? ''));
+        $page = $filename !== '' ? getPage($filename) : null;
+        if ($page) {
+            $nowPublished = ($page['status'] ?? '') !== 'published';
+            $page['status'] = $nowPublished ? 'published' : 'draft';
+            $title = ($page['title'] ?? '') !== '' ? $page['title'] : $filename;
+            if (savePage($filename, $page)) {
+                if (function_exists('logActivity')) {
+                    logActivity($nowPublished ? 'published' : 'unpublished', $title, ['type' => 'page', 'slug' => $page['slug'] ?? '']);
+                }
+                $_SESSION['sona_flash'] = '"' . $title . '" is now ' . ($nowPublished ? 'published.' : 'a draft.');
+                header('Location: admin.php#page-' . rawurlencode($filename));
+                exit;
+            }
+            $message = "Could not save that page. Check folder permissions.";
+        } else {
+            $message = "Page not found.";
+        }
+    }
+}
+if ($message === null && isset($_SESSION['sona_flash'])) {
+    $message = (string) $_SESSION['sona_flash'];
+}
+unset($_SESSION['sona_flash']);
+
 $pages = getPageTree();
 
 /**
@@ -100,18 +131,26 @@ function renderPageRows(array $pages, int $depth = 0, string $parentKey = ''): v
         $key = (string) $page['filename'];
         $kids = count($page['children'] ?? []);
         ?>
-        <tr class="sona-page-row<?php echo $kids ? ' sona-page-row--parent' : ''; ?>"
+        <tr id="page-<?php echo htmlspecialchars(rawurlencode($key)); ?>" class="sona-page-row<?php echo $kids ? ' sona-page-row--parent' : ''; ?>"
             data-key="<?php echo htmlspecialchars($key); ?>"
             data-parent="<?php echo htmlspecialchars($parentKey); ?>"
             data-search="<?php echo htmlspecialchars(adminPageSearchText($page)); ?>">
             <td><?php echo $indent; ?><?php if ($kids): ?><button type="button" class="sona-tree-toggle" aria-expanded="false" aria-label="Show or hide the <?php echo $kids; ?> pages under <?php echo htmlspecialchars($page['title'] ?? 'this page'); ?>" title="Show or hide the pages under this one"><span class="sona-tree-toggle__icon" aria-hidden="true"></span><span class="sona-tree-count"><?php echo $kids; ?></span></button> <?php endif; ?><a class="sona-page-title" href="editor.php?file=<?php echo urlencode($key); ?>"><?php echo htmlspecialchars($page['title'] ?? '(untitled)'); ?></a></td>
             <td><?php echo htmlspecialchars($page['slug'] ?? ''); ?></td>
             <td>
-                <?php if (($page['status'] ?? '') === 'published'): ?>
-                    <span class="sona-status sona-status--published"><span aria-hidden="true">&#10003;</span> Published</span>
-                <?php else: ?>
-                    <span class="sona-status sona-status--draft"><span aria-hidden="true">&#10005;</span> Draft</span>
-                <?php endif; ?>
+                <?php $isPub = ($page['status'] ?? '') === 'published';
+                $pageTitle = (string) ($page['title'] ?? $key); ?>
+                <form method="POST" class="sona-status-form"
+                      onsubmit="return confirm(<?php echo htmlspecialchars(json_encode($isPub ? 'Unpublish "' . $pageTitle . '"? It will be hidden from visitors and the menu.' : 'Publish "' . $pageTitle . '"? It will be visible to everyone.'), ENT_QUOTES); ?>);">
+                    <input type="hidden" name="action" value="toggle_status">
+                    <input type="hidden" name="filename" value="<?php echo htmlspecialchars($key); ?>">
+                    <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($_SESSION['csrf_token']); ?>">
+                    <?php if ($isPub): ?>
+                        <button type="submit" class="sona-status sona-status--published" title="Click to switch to draft"><span aria-hidden="true">&#10003;</span> Published</button>
+                    <?php else: ?>
+                        <button type="submit" class="sona-status sona-status--draft" title="Click to publish"><span aria-hidden="true">&#10005;</span> Draft</button>
+                    <?php endif; ?>
+                </form>
             </td>
             <td><?php echo htmlspecialchars($page['filename']); ?></td>
             <td class="sona-actions">

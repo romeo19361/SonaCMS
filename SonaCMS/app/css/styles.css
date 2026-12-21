@@ -2450,3 +2450,28 @@ a.sona-page-title:hover {
     border-color: #f3c969;
     color: #8a5a00;
 }
+
+/* The badge is a button: click to flip draft/published */
+.sona-status-form {
+    margin: 0;
+}
+
+button.sona-status {
+    font-family: inherit;
+    cursor: pointer;
+}
+
+button.sona-status--published:hover {
+    background: #c3f0d9;
+    border-color: #6fd3a2;
+}
+
+button.sona-status--draft:hover {
+    background: #ffe7a6;
+    border-color: #e8b33d;
+}
+
+button.sona-status:focus-visible {
+    outline: 2px solid #1b7a8c;
+    outline-offset: 2px;
+}
