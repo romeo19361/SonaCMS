@@ -490,6 +490,53 @@ if (!defined('SONA_FUNCTIONS_LOADED')) {
                     $html .= "</{$style}>";
                     break;
 
+                case 'table':
+                    // Table block (3.6), from @editorjs/table. Rows are arrays of
+                    // cell HTML (Editor.js-encoded, may hold <b>/<i>/<a>), handled
+                    // exactly like paragraph text.
+                    $rows = array_values(array_filter(
+                        (array) ($d['content'] ?? []),
+                        'is_array'
+                    ));
+                    if (!$rows) {
+                        break;
+                    }
+                    $withHeadings = !empty($d['withHeadings']) && count($rows) > 1;
+                    // Phones: 'stack' turns each row into a card labelled with the
+                    // headings; 'scroll' swipes sideways. Stacking needs headings,
+                    // so a table without them always scrolls.
+                    $mode = ($block['tunes']['tableLayout']['mode'] ?? 'stack') === 'scroll' ? 'scroll' : 'stack';
+                    if (!$withHeadings) {
+                        $mode = 'scroll';
+                    }
+                    $labels = [];
+                    $html .= '<div class="cms-table cms-table--' . $mode . '"><table>';
+                    if ($withHeadings) {
+                        $head = array_shift($rows);
+                        $html .= '<thead><tr>';
+                        foreach ($head as $cell) {
+                            $cell = (string) $cell;
+                            $labels[] = htmlspecialchars(
+                                trim(html_entity_decode(strip_tags($cell), ENT_QUOTES | ENT_HTML5, 'UTF-8')),
+                                ENT_QUOTES, 'UTF-8'
+                            );
+                            $html .= '<th scope="col">' . sonaTrackInlineLinks($cell) . '</th>';
+                        }
+                        $html .= '</tr></thead>';
+                    }
+                    $html .= '<tbody>';
+                    foreach ($rows as $row) {
+                        $html .= '<tr>';
+                        foreach (array_values($row) as $i => $cell) {
+                            $label = $labels[$i] ?? '';
+                            $html .= '<td' . ($label !== '' ? ' data-label="' . $label . '"' : '') . '>'
+                                . sonaTrackInlineLinks((string) $cell) . '</td>';
+                        }
+                        $html .= '</tr>';
+                    }
+                    $html .= '</tbody></table></div>';
+                    break;
+
                 case 'quote':
                     $caption = $d['caption'] ?? '';
                     $html .= '<blockquote>';
