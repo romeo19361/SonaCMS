@@ -1237,6 +1237,53 @@ if (!defined('SONA_FUNCTIONS_LOADED')) {
     }
 
     /**
+     * Support line for admin screens (3.6), e.g.
+     *   Need help? Tecky Care · 0491 067 363 · info@tecky.au
+     * Set in config.php:
+     *   'support' => ['name' => 'Tecky Care', 'phone' => '+61491067363', 'email' => 'info@tecky.au'],
+     * Every part is optional; with none set this returns '' and nothing shows.
+     * The phone dials the number as written and is displayed in local format
+     * for Australian numbers (+61491067363 shows as 0491 067 363).
+     */
+    function sonaSupportLine(): string
+    {
+        $support = sonaSiteConfig()['support'] ?? [];
+        if (!is_array($support)) {
+            return '';
+        }
+        $name  = trim((string) ($support['name'] ?? ''));
+        $phone = trim((string) ($support['phone'] ?? ''));
+        $email = trim((string) ($support['email'] ?? ''));
+
+        $parts = [];
+        if ($name !== '') {
+            $parts[] = '<strong>' . htmlspecialchars($name, ENT_QUOTES, 'UTF-8') . '</strong>';
+        }
+        if ($phone !== '') {
+            $dial = preg_replace('/[^\d+]/', '', $phone);
+            $show = $phone;
+            if (preg_match('/^\+61(\d)(\d{4})(\d{4})$/', $dial, $m)) {
+                // Mobiles (04) as 0491 067 363; landlines as (02) 6568 1234
+                $show = $m[1] === '4'
+                    ? '0' . $m[1] . substr($m[2], 0, 2) . ' ' . substr($m[2], 2) . substr($m[3], 0, 1) . ' ' . substr($m[3], 1)
+                    : '(0' . $m[1] . ') ' . $m[2] . ' ' . $m[3];
+            }
+            $parts[] = '<a href="tel:' . htmlspecialchars($dial, ENT_QUOTES, 'UTF-8') . '">'
+                . htmlspecialchars($show, ENT_QUOTES, 'UTF-8') . '</a>';
+        }
+        if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $e = htmlspecialchars($email, ENT_QUOTES, 'UTF-8');
+            $parts[] = '<a href="mailto:' . $e . '">' . $e . '</a>';
+        }
+        if (!$parts) {
+            return '';
+        }
+        return '<p class="sona-support"><span class="sona-support__ask">Need help?</span> '
+            . implode(' <span class="sona-support__sep" aria-hidden="true">&middot;</span> ', $parts)
+            . '</p>';
+    }
+
+    /**
      * Return an array of all authors in the authors directory.
      * Each entry includes the filename (without .json) plus the decoded fields.
      *

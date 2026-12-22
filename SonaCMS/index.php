@@ -15,6 +15,7 @@ $config = require __DIR__ . '/config.php';
 // requires paths.php itself (via require_once), so we don't include it
 // separately here — doing so would redeclare its functions.
 require __DIR__ . '/app/users.php';
+require_once __DIR__ . '/app/functions.php'; // support line (3.6)
 
 session_start();
 
@@ -77,6 +78,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <input class="sona-input" type="password" name="password" placeholder="Password" autocomplete="current-password" required>
         <button class="sona-btn sona-btn--block" type="submit">Login</button>
     </form>
+
+    <?php echo sonaSupportLine(); ?>
 
 </div>
 </body>

@@ -94,6 +94,17 @@ return [
     // always carries a link; genuine enquiries rarely need one.
     // 'form_block_links' => true,
 
+    // Optional: who your editors contact for help. Shown on the login screen
+    // and above the licence line at the foot of every admin screen as
+    // "Need help? Tecky Care · 0491 067 363 · info@tecky.au". The phone is
+    // tap-to-call, the email opens a new message. Any part can be left out;
+    // with none set, nothing shows. Admin screens only, never the public site.
+    // 'support' => [
+    //     'name'  => 'Tecky Care',
+    //     'phone' => '+61491067363',
+    //     'email' => 'info@tecky.au',
+    // ],
+
     // Optional features. Each is OFF unless switched on here, so sites that
     // don't need one never see it. Switching one off hides it everywhere but
     // keeps its data, so switching it back on restores everything.

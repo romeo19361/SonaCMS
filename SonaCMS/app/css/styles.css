@@ -2496,3 +2496,30 @@ button.sona-status:focus-visible {
 .cms-table-tune--stack:not(:has(.tc-table--heading))::before {
     content: "Phones: scroll sideways (turn on the heading row to stack)";
 }
+
+/* ─── Support line (3.6): login screen and admin footer ───────────────────── */
+.sona-support {
+    margin: 0 0 8px;
+    font-size: 0.9em;
+    color: #4b5a60;
+    text-align: center;
+}
+
+.sona-support a {
+    color: #1b7a8c;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.sona-support a:hover {
+    text-decoration: underline;
+}
+
+.sona-support__sep {
+    margin: 0 4px;
+    color: #a3b0b4;
+}
+
+.sona-wrap--narrow > .sona-support {
+    margin-top: 24px;
+}
