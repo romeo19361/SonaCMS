@@ -4,6 +4,19 @@ All notable changes to SonaCMS are documented here.
 
 ---
 
+## [3.5.1] — 22 December 2026
+
+### Fixed
+
+- **Blog cards, Download buttons, Author names and blog pagination are no
+  longer underlined and recoloured as plain links.** The general link style
+  for page text was outranking these blocks' own styling (the same problem
+  buttons had before 3.4). It's now deliberately weak, so each block's own
+  look wins. Ordinary links in text are unchanged. Checked element by element
+  on desktop and phone: nothing else changed.
+
+---
+
 ## [3.5] — 22 December 2026
 
 ### Changed

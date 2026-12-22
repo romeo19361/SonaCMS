@@ -208,7 +208,10 @@ p {
 }
 
 /* Inline formatting inside blocks — match Editor.js inline tools */
-.cms-content a {
+/* Ordinary links in page text. :where() keeps this rule deliberately weak,
+   so blocks with their own link styling (Download, Social, Author tile, blog
+   cards, pagination) aren't overridden by it and underlined (3.5.1). */
+.cms-content :where(a) {
     color: #1b7a8c;
     text-decoration: underline;
 }
