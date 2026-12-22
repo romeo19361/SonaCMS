@@ -26,10 +26,18 @@ All notable changes to SonaCMS are documented here.
 - Styling lives in the core `css/styles.css` (new "Table" section under
   content blocks) and can be restyled in `theme.css`.
 
+- **Support line on admin screens.** Add a `'support'` setting to
+  `config.php` (name, phone, email; see `config-sample.php`) and your editors
+  see "Need help? Tecky Care · 0491 067 363 · info@tecky.au" on the login
+  screen and above the licence line at the foot of every admin screen. Phone
+  is tap-to-call (Australian numbers shown in local format), email opens a
+  new message. Not set, nothing shows. Never on the public site.
+
 ### Upgrading
 
 Copy the `SonaCMS/` folder (keep your `config.php`) and `css/styles.css` as
-usual. No content changes; existing pages are unaffected.
+usual. No content changes; existing pages are unaffected. To show a support
+line, add the `'support'` setting to your `config.php`.
 
 ---
 
