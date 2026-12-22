@@ -348,6 +348,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <script src="https://cdn.jsdelivr.net/npm/@editorjs/paragraph@2.11.7"></script>
 <script src="https://cdn.jsdelivr.net/npm/@editorjs/quote@2.7.6"></script>
 <script src="https://cdn.jsdelivr.net/npm/@editorjs/underline@1.2.1"></script>
+<script src="https://cdn.jsdelivr.net/npm/@editorjs/table@2.4.6"></script>
 <script src="../vendor/image-tool.js"></script>
 <script src="../vendor/gallery-tool.js"></script>
 <script src="../vendor/download-tool.js"></script>
@@ -368,6 +369,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <script src="../vendor/author-tool.js"></script>
 <?php if (sonaFeature('menus')): ?><script src="../vendor/menu-tool.js"></script><?php endif; ?>
 <script src="../vendor/alignment-tune.js"></script>
+<script src="../vendor/table-layout-tune.js"></script>
 <script src="../vendor/code-tool.js"></script>
 <script src="../vendor/video-embed-tool.js"></script>
 <script src="../vendor/emoji-inline-tool.js"></script>
@@ -484,6 +486,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             header: { class: Header, inlineToolbar: true, config: { levels: [1, 2, 3, 4], defaultLevel: 2 }, tunes: ['alignment'] },
             list: { class: EditorjsList, inlineToolbar: true },
             paragraph: { class: Paragraph, inlineToolbar: true, tunes: ['alignment'] },
+            // Table (3.6): top level only, not inside Columns (too cramped).
+            // The tune picks the phone layout: stacked cards or sideways scroll.
+            tableLayout: { class: TableLayoutTune },
+            table: { class: Table, inlineToolbar: true, config: { withHeadings: true, rows: 2, cols: 3 }, tunes: ['tableLayout'] },
             quote: { class: Quote, inlineToolbar: true },
             underline: Underline,
             image: { class: ImageTool },

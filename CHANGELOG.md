@@ -4,6 +4,35 @@ All notable changes to SonaCMS are documented here.
 
 ---
 
+## [3.6] — 22 December 2026
+
+### Added
+
+- **Table block.** Add a table from the + menu: rows, columns, an optional
+  heading row (on by default), and bold, italic, underline and links inside
+  cells. Uses the official Editor.js table tool (`@editorjs/table` 2.4.6,
+  MIT), pinned like the other official tools. Available at the top level of
+  a page; not inside Columns, where a table is too cramped.
+- **Tables read well on phones.** By default each row becomes a card, with
+  the column headings shown beside each value, so a three or four column
+  table (a privacy policy's "what we collect / why / how long", say) needs no
+  sideways swiping. For a comparison grid, choose **Phones: scroll sideways**
+  in the table's ⋮ menu to keep its shape and swipe instead. A note above
+  each table in the editor shows which it is. Stacking needs the heading
+  row, so a table without one always scrolls on phones. Desktop and print
+  always show a normal table.
+- Headings are real table headings (`th scope="col"`), kept for screen
+  readers in the stacked view. Table text is found by the page list search.
+- Styling lives in the core `css/styles.css` (new "Table" section under
+  content blocks) and can be restyled in `theme.css`.
+
+### Upgrading
+
+Copy the `SonaCMS/` folder (keep your `config.php`) and `css/styles.css` as
+usual. No content changes; existing pages are unaffected.
+
+---
+
 ## [3.5.1] — 22 December 2026
 
 ### Fixed

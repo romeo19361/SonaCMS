@@ -2475,3 +2475,24 @@ button.sona-status:focus-visible {
     outline: 2px solid #1b7a8c;
     outline-offset: 2px;
 }
+
+/* ─── Table block in the editor (3.6) ─────────────────────────────────────── */
+/* A small note above each table showing its phone layout (set from the
+   block's ⋮ menu), so the choice is visible without opening the menu. */
+.cms-table-tune--stack::before,
+.cms-table-tune--scroll::before {
+    content: attr(data-phone-layout);
+    display: inline-block;
+    margin: 4px 0 2px;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: #eef4f5;
+    color: #4b5a60;
+    font-size: 11px;
+    letter-spacing: 0.02em;
+}
+
+/* Stacking needs the heading row; without one the table scrolls on phones */
+.cms-table-tune--stack:not(:has(.tc-table--heading))::before {
+    content: "Phones: scroll sideways (turn on the heading row to stack)";
+}
