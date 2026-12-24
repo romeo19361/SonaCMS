@@ -4,7 +4,8 @@
 // Copyright (c) 2026 Peter Bishop / Tecky
 // SPDX-License-Identifier: MIT
 
-session_start();
+require_once __DIR__ . '/security.php';
+sonaStartSession();
 
 // Clear all session data
 $_SESSION = [];

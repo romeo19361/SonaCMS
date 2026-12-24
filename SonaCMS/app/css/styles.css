@@ -2523,3 +2523,111 @@ button.sona-status:focus-visible {
 .sona-wrap--narrow > .sona-support {
     margin-top: 24px;
 }
+
+/* ─── Login security (3.7): code screen and Users screen ──────────────────── */
+.sona-code-help {
+    margin: 0 0 14px;
+    text-align: center;
+    color: #3d474c;
+    line-height: 1.5;
+}
+
+.sona-code-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+.sona-code-input.sona-input {
+    font-size: 1.8em;
+    letter-spacing: 0.35em;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    padding-left: 0.35em; /* balance the trailing letter-spacing */
+}
+
+.sona-code-trust {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 4px 0 14px;
+    font-size: 0.92em;
+    color: #3d474c;
+    cursor: pointer;
+}
+
+.sona-code-trust input {
+    margin-top: 3px;
+}
+
+.sona-code-trust__note {
+    display: block;
+    color: #7a868b;
+    font-size: 0.92em;
+}
+
+.sona-code-links {
+    display: flex;
+    justify-content: center;
+    gap: 18px;
+    margin: 14px 0 22px;
+}
+
+.sona-code-links form {
+    margin: 0;
+}
+
+.sona-linkbtn {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #1b7a8c;
+    font: inherit;
+    font-size: 0.92em;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.sona-security-list {
+    margin: 0 0 16px;
+    padding-left: 20px;
+    line-height: 1.6;
+}
+
+.sona-security-list li {
+    margin-bottom: 6px;
+}
+
+.sona-2fa-state {
+    display: inline-block;
+    padding: 0 8px;
+    border-radius: 999px;
+    background: #eceff1;
+    color: #4b5a60;
+    font-size: 0.85em;
+    font-weight: 700;
+}
+
+.sona-2fa-state--on {
+    background: #d9f5e6;
+    color: #116b3d;
+}
+
+.sona-security-ok {
+    margin-left: 6px;
+    color: #116b3d;
+    font-weight: 600;
+}
+
+.sona-security-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 30px;
+}
+
+.sona-security-actions .sona-form-inline {
+    margin: 0;
+}

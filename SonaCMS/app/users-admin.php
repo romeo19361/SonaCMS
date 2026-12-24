@@ -14,6 +14,8 @@ ini_set('display_errors', 1);
 
 require __DIR__ . '/auth.php';        // enforces login; loads users.php + paths.php
 require __DIR__ . '/functions.php';
+require_once __DIR__ . '/security.php';
+require_once __DIR__ . '/activity.php';
 
 // Manager-only. Editors are bounced back to the dashboard.
 requireManager();
@@ -51,20 +53,64 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $error = "No such editor.";
             } else {
                 [$ok, $why] = saveEditor($email, $existing['name'] ?? $email, $pass);
+                if ($ok) {
+                    sonaForgetDevices($email); // a new password also forgets trusted devices
+                }
                 $message = $ok ? "Password updated." : null;
                 $error   = $ok ? null : $why;
             }
         } elseif ($action === 'delete') {
             $email = trim($_POST['email'] ?? '');
             if (removeEditor($email)) {
+                sonaForgetDevices($email);
                 $message = "Editor removed.";
             } else {
                 $error = "Could not remove that editor.";
+            }
+        } elseif ($action === 'clear_lockouts') {
+            $n = sonaThrottleClearAll();
+            logActivity('cleared login lockouts', 'login', ['count' => $n]);
+            $message = $n === 0 ? 'No one was locked out. Failed-attempt counts have been reset.'
+                : ($n === 1 ? 'Cleared 1 lockout.' : "Cleared {$n} lockouts.");
+        } elseif ($action === 'forget_devices') {
+            sonaForgetDevices(null);
+            logActivity('forgot all trusted devices', 'login');
+            $message = 'All trusted devices forgotten. Everyone will need a login code next time.';
+        } elseif ($action === 'test_send') {
+            $issued = sonaCodeIssue('test:' . currentUserEmail());
+            if (isset($issued['wait'])) {
+                $error = 'Please wait ' . sonaWaitText((int) $issued['wait']) . ' before sending another test code.';
+            } else {
+                [$sent, $why] = sonaSendLoginCode(currentUserEmail(), $issued['code'], true);
+                if ($sent) {
+                    $_SESSION['twofa_test_pending'] = true;
+                    $message = 'Test code sent to ' . currentUserEmail() . '. Enter it below.';
+                } else {
+                    logActivity('test login code not sent: ' . $why, 'login');
+                    $error = "The test email couldn't be sent. Check the email (SMTP) settings in config.php before turning on login codes.";
+                }
+            }
+        } elseif ($action === 'test_verify') {
+            $left = null;
+            $r = sonaCodeCheck('test:' . currentUserEmail(), (string) ($_POST['code'] ?? ''), $left);
+            if ($r === 'ok') {
+                unset($_SESSION['twofa_test_pending']);
+                sonaMarkTwoFactorTested();
+                logActivity('tested login code email', 'login');
+                $message = 'Email works. Login codes are safe to use on this site.';
+            } elseif ($r === 'wrong') {
+                $error = "That code isn't right. {$left} " . ($left === 1 ? 'try' : 'tries') . ' left.';
+            } else {
+                unset($_SESSION['twofa_test_pending']);
+                $error = 'That test code has expired or had too many wrong tries. Send a new one.';
             }
         }
     }
 }
 
+$twofaOn     = sonaTwoFactorOn();
+$twofaTested = sonaTwoFactorTested();
+$testPending = !empty($_SESSION['twofa_test_pending']);
 $editors = loadEditors();
 $csrf = htmlspecialchars($_SESSION['csrf_token']);
 ?>
@@ -154,6 +200,58 @@ $csrf = htmlspecialchars($_SESSION['csrf_token']);
         <?php endif; ?>
         </tbody>
     </table>
+
+    <h3>Login security</h3>
+    <?php if ($twofaOn && !$twofaTested): ?>
+        <p class="sona-error">
+            <strong>Login codes are switched on, but email hasn't been tested on this site.</strong>
+            If email isn't working, nobody can log in. Send yourself a test code below.
+            If you're ever locked out, set <code>'two_factor' =&gt; false</code> in <code>config.php</code>.
+        </p>
+    <?php endif; ?>
+    <ul class="sona-security-list">
+        <li><strong>Login attempts are limited.</strong> 5 wrong passwords in 15 minutes locks that
+            account for 15 minutes, doubling for repeat lockouts. Failed logins and lockouts show in
+            the activity log.</li>
+        <li><strong>Login codes by email:</strong>
+            <?php if ($twofaOn): ?>
+                <span class="sona-2fa-state sona-2fa-state--on">On</span>. After their password, everyone enters a 6-digit code sent to their email.
+            <?php else: ?>
+                <span class="sona-2fa-state">Off</span>. To turn on, add <code>'two_factor' =&gt; 'email'</code> to
+                <code>config.php</code>, after sending yourself a test code below.
+            <?php endif; ?>
+            <?php if ($twofaTested): ?><span class="sona-security-ok">Email tested ✓</span><?php endif; ?>
+        </li>
+        <li><strong>Idle logout:</strong> after <?php echo htmlspecialchars(sonaWaitText(sonaIdleSeconds())); ?> of no activity
+            (<code>'session_idle_hours'</code> in <code>config.php</code>).</li>
+    </ul>
+
+    <div class="sona-security-actions">
+        <form method="POST" class="sona-form-inline">
+            <input type="hidden" name="action" value="test_send">
+            <input type="hidden" name="csrf_token" value="<?php echo $csrf; ?>">
+            <button type="submit" class="sona-btn">Send a test code to me</button>
+        </form>
+        <?php if ($testPending): ?>
+            <form method="POST" class="sona-form-inline">
+                <input type="hidden" name="action" value="test_verify">
+                <input type="hidden" name="csrf_token" value="<?php echo $csrf; ?>">
+                <input class="sona-input sona-input--sm" type="text" name="code" inputmode="numeric"
+                       autocomplete="one-time-code" maxlength="7" placeholder="Test code" required>
+                <button type="submit" class="sona-btn">Check code</button>
+            </form>
+        <?php endif; ?>
+        <form method="POST" class="sona-form-inline" onsubmit="return confirm('Unlock everyone who is locked out after too many wrong passwords?');">
+            <input type="hidden" name="action" value="clear_lockouts">
+            <input type="hidden" name="csrf_token" value="<?php echo $csrf; ?>">
+            <button type="submit" class="sona-btn">Clear login lockouts</button>
+        </form>
+        <form method="POST" class="sona-form-inline" onsubmit="return confirm('Forget every trusted device? Everyone will need a login code next time.');">
+            <input type="hidden" name="action" value="forget_devices">
+            <input type="hidden" name="csrf_token" value="<?php echo $csrf; ?>">
+            <button type="submit" class="sona-btn">Forget all trusted devices</button>
+        </form>
+    </div>
 
 </div>
 

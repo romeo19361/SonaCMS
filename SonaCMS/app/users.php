@@ -187,11 +187,13 @@ function verifyLogin(string $email, string $password): ?array
 {
     $email = strtolower(trim($email));
     $cfg = sonaConfig();
+    $checked = false; // did any real password check run? (timing, see below)
 
     // 1) Config manager (the break-glass super-user)
     if (isset($cfg['admin_email'], $cfg['admin_password_hash'])
         && strtolower($cfg['admin_email']) === $email
         && is_string($cfg['admin_password_hash'])
+        && ($checked = true)
         && password_verify($password, $cfg['admin_password_hash'])) {
         return [
             'email' => $cfg['admin_email'],
@@ -202,12 +204,19 @@ function verifyLogin(string $email, string $password): ?array
 
     // 2) JSON editors (matched by email)
     $editor = findEditorByEmail($email);
-    if ($editor && !empty($editor['hash']) && password_verify($password, $editor['hash'])) {
+    if ($editor && !empty($editor['hash']) && ($checked = true) && password_verify($password, $editor['hash'])) {
         return [
             'email' => $editor['email'],
             'name'  => $editor['name'] ?? $editor['email'],
             'role'  => sonaNormaliseRole($editor['role'] ?? null),
         ];
+    }
+
+    // Unknown email: run one throwaway bcrypt check so a wrong email takes as
+    // long as a wrong password. Otherwise response time reveals which emails
+    // have accounts (3.7).
+    if (!$checked) {
+        password_verify($password, '$2y$10$GsCZ/Wv7j4islU/kDKEKPuWSwfuPatq11arL9e9jny4wghwI7bqJa');
     }
 
     return null;

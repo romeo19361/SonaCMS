@@ -78,5 +78,21 @@ function sonaAdminBar(string $current, string $title, string $extra = ''): void
         </nav>
         <?php endif; ?>
     </div>
+    <script>
+    // Keep-alive (3.7): while someone is using this screen, tell the server
+    // every 5 minutes so the idle timeout doesn't log them out mid-edit.
+    // No activity, no ping, so an unattended screen still times out.
+    (function () {
+        var active = false;
+        ['keydown', 'pointerdown', 'scroll', 'input'].forEach(function (ev) {
+            window.addEventListener(ev, function () { active = true; }, { passive: true, capture: true });
+        });
+        setInterval(function () {
+            if (!active) return;
+            active = false;
+            fetch('ping.php', { credentials: 'same-origin', cache: 'no-store' }).catch(function () {});
+        }, 300000);
+    })();
+    </script>
     <?php
 }

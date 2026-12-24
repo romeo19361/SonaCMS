@@ -4,12 +4,14 @@
 // Copyright (c) 2026 Peter Bishop / Tecky
 // SPDX-License-Identifier: MIT
 
-session_start();
-
 // User/role helpers available on every admin page (currentRole(), isManager(),
 // requireManager(), etc). paths.php provides CONTENT_DIR used by users.php.
 require_once __DIR__ . '/paths.php';
 require_once __DIR__ . '/users.php';
+require_once __DIR__ . '/security.php';
+
+// Hardened session cookie (HttpOnly, SameSite=Lax, Secure on HTTPS) — 3.7.
+sonaStartSession();
 
 // Apply the site's configured timezone so all admin-side dates (activity log,
 // edit markers, publish dates) use local time, not the server default. Done
@@ -27,10 +29,14 @@ if (empty($_SESSION['csrf_token'])) {
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 }
 
-if (!isset($_SESSION['logged_in']) || $_SESSION['logged_in'] !== true) {
+$__loggedIn = isset($_SESSION['logged_in']) && $_SESSION['logged_in'] === true;
+// Idle timeout (3.7): 'session_idle_hours' in config.php, default 2 hours.
+$__timedOut = $__loggedIn && sonaSessionIdleExpired();
+
+if (!$__loggedIn || $__timedOut) {
     // Redirect relative to the script's own location, not a hardcoded path,
     // so this works regardless of install directory.
-    $loginPath = dirname(dirname($_SERVER['SCRIPT_NAME'])) . '/index.php';
+    $loginPath = dirname(dirname($_SERVER['SCRIPT_NAME'])) . '/index.php' . ($__timedOut ? '?timeout=1' : '');
     header('Location: ' . $loginPath);
     exit;
 }
@@ -41,7 +47,7 @@ if (!isset($_SESSION['logged_in']) || $_SESSION['logged_in'] !== true) {
 // screen; anything else (uploads, saves, deletes) is refused outright.
 if (currentRole() === SONA_ROLE_MENUS) {
     $__script = basename($_SERVER['SCRIPT_NAME'] ?? '');
-    if (!in_array($__script, ['menus.php', 'logout.php'], true)) {
+    if (!in_array($__script, ['menus.php', 'logout.php', 'ping.php'], true)) {
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
             header('Location: ' . dirname($_SERVER['SCRIPT_NAME']) . '/menus.php');
         } else {
