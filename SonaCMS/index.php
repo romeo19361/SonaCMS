@@ -13,7 +13,7 @@
 
 // Error handling as per constraints
 error_reporting(E_ALL);
-ini_set('display_errors', 1);
+ini_set('display_errors', '0'); // never show PHP errors on the public login page (3.7)
 
 // Absolute pathing for configuration
 $config = require __DIR__ . '/config.php';
