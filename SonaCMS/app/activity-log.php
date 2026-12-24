@@ -68,8 +68,11 @@ function fmtActivityTime(string $iso): string
                     <td>
                         <?php
                         $action = $e['action'] ?? '';
-                        $cls = $action === 'deleted' ? 'sona-act--del'
-                            : ($action === 'created' ? 'sona-act--new' : 'sona-act--upd');
+                        $bad = $action === 'deleted' || str_starts_with($action, 'login failed')
+                            || str_starts_with($action, 'login locked') || str_starts_with($action, 'login code wrong')
+                            || str_starts_with($action, 'login code failed') || str_contains($action, 'not sent');
+                        $cls = $bad ? 'sona-act--del'
+                            : (($action === 'created' || str_starts_with($action, 'logged in')) ? 'sona-act--new' : 'sona-act--upd');
                         ?>
                         <span class="sona-act <?php echo $cls; ?>"><?php echo htmlspecialchars($action); ?></span>
                     </td>

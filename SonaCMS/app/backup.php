@@ -90,6 +90,7 @@ if (($_GET['action'] ?? '') === 'download') {
     // the two produce equivalent archives. Nothing volatile or regenerable.
     $excludeDirs = [
         $siteRoot . '/assets/content/edit-markers',   // transient edit markers
+        $siteRoot . '/assets/content/security',       // login limits, code + device hashes (3.7)
         $siteRoot . '/backups',                        // never zip the backups dir
         $siteRoot . '/tmp',
         $siteRoot . '/cache',

@@ -42,6 +42,27 @@ return [
     // Paste the resulting string (it starts with $2y$...) below.
     'admin_password_hash' => 'REPLACE_WITH_YOUR_PASSWORD_HASH',
 
+    // ── Login security (3.7) ─────────────────────────────────────────────
+    // Login attempts are always limited: 5 wrong passwords in 15 minutes
+    // locks that account for 15 minutes (doubling for repeat lockouts). The
+    // manager can clear lockouts on the Users screen. If the manager is locked
+    // out, delete assets/content/security/attempts.json on the server.
+    //
+    // Login codes by email: after the password, everyone enters a 6-digit code
+    // emailed to them. Needs working email (see "Email sending" below).
+    // BEFORE turning this on, log in and use "Send a test code to me" on the
+    // Users screen. If codes ever stop arriving, set this back to false here.
+    'two_factor'               => false,   // 'email' to turn on
+    'two_factor_remember_days' => 30,      // "Trust this device" tick box lasts this long; 0 = don't offer it
+
+    // Log out after this many hours with no activity (default 2).
+    'session_idle_hours'       => 2,
+
+    // Only if the site sits behind a proxy or load balancer that sets
+    // X-Forwarded-For / X-Forwarded-Proto. Leave false otherwise: trusting
+    // those headers on a normal host lets anyone fake their IP.
+    // 'trusted_proxy'         => false,
+
     // ── Form email ───────────────────────────────────────────────────────
     // Where contact-form submissions are sent. Leave blank to use admin_email.
     'form_recipient'      => '',

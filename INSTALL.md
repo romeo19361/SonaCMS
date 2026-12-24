@@ -514,6 +514,25 @@ User accounts, the activity log, and edit markers are stored as flat files
 under `assets/content/` and are created automatically — no setup needed beyond
 that folder being writable (which it already is if pages save).
 
+### Login security
+
+- **Attempts are limited** (always on). 5 wrong passwords in 15 minutes locks
+  that account for 15 minutes, and repeat lockouts double (up to 24 hours).
+  One connection trying many accounts is limited too. The manager can unlock
+  everyone from the **Users** screen ("Clear login lockouts").
+- **Login codes by email** (off until you turn them on). After the password,
+  everyone enters a 6-digit code sent to their email, with an optional
+  "Trust this device for 30 days" tick box. First set up email (step 4), log
+  in as the manager and use **Send a test code to me** on the Users screen,
+  then add `'two_factor' => 'email'` to `config.php`.
+- **Idle logout** after 2 hours with no activity (`'session_idle_hours'`).
+  Screens in active use stay logged in.
+- Failed logins, lockouts and codes sent show in the **Activity** log.
+
+Limits, codes and trusted devices live in `assets/content/security/` (hashed,
+never plain text). It's covered by the same `assets/content/` protection and
+left out of backups.
+
 ### Analytics and click tracking
 
 SonaCMS labels the links it outputs with a plain-English `data-track`
@@ -669,6 +688,16 @@ isn't active (step 7).
 **A stylesheet or editor tool doesn't load** — check the file actually
 uploaded to the expected path; a request for a missing file gets routed
 through `index.php` and returns the wrong content type.
+
+**Locked out after too many wrong passwords** — wait for the time shown, or
+ask the manager to use "Clear login lockouts" on the Users screen. If the
+manager is locked out, delete `assets/content/security/attempts.json` on the
+server.
+
+**Login codes don't arrive** — check spam first. If email is broken, nobody
+can get past the code step: set `'two_factor' => false` in `config.php` to log
+in with just a password, fix email (step 4), test it from the Users screen,
+then turn codes back on.
 
 **Form emails don't arrive** — `mail()` is unreliable on many hosts; switch
 to SMTP (step 4) and check your spam folder.

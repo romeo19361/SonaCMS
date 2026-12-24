@@ -4,6 +4,50 @@ All notable changes to SonaCMS are documented here.
 
 ---
 
+## [3.7] — 24 December 2026
+
+### Security
+
+- **Login attempts are limited.** 5 wrong passwords in 15 minutes locks that
+  account for 15 minutes; repeat lockouts double (30, 60 minutes… up to 24
+  hours). One connection trying many accounts is stopped after 20 failures.
+  The message never says whether an email has an account, and a wrong email
+  now takes as long to answer as a wrong password. The manager can unlock
+  everyone from the Users screen. Always on.
+- **Login codes by email (optional).** Add `'two_factor' => 'email'` to
+  `config.php` and, after their password, everyone (kitchen logins included)
+  enters a 6-digit code emailed to them. Codes last 10 minutes, work once,
+  and are cancelled after 5 wrong tries; "Send a new code" is limited to once
+  a minute. An optional, unticked "Trust this device for 30 days" box skips
+  the code on that browser (password still needed); a password reset, or
+  "Forget all trusted devices" on the Users screen, cancels it.
+  Phones offer the emailed code automatically.
+- **Test before you switch on.** The Users screen has "Send a test code to
+  me", and warns while codes are on but email hasn't been tested. If codes
+  ever stop arriving, set `'two_factor' => false` in `config.php`.
+- **Idle logout** after 2 hours with no activity (`'session_idle_hours'`).
+  A screen in active use stays logged in, so long edits aren't lost.
+- **Safer session cookie:** HttpOnly, SameSite=Lax, and Secure on HTTPS.
+- **The login form has a security token** (CSRF), like the admin screens.
+- **The activity log records** logins, failed logins, lockouts, codes sent,
+  wrong codes, emails that failed to send, and lockouts cleared.
+- Limits, codes and trusted devices are stored in
+  `assets/content/security/`, as hashes only (no plain emails, IP addresses,
+  codes or tokens), and are left out of backups.
+- New core email helper (`SonaCMS/app/mail.php`) using the same SMTP
+  settings as the contact form.
+
+### Upgrading
+
+Copy the `SonaCMS/` folder (keep your `config.php`) and `css/styles.css` as
+usual. Limits, the idle logout and the safer cookie work straight away;
+nobody is logged out by the upgrade. To use login codes: log in as the
+manager, use **Send a test code to me** on the Users screen, then add
+`'two_factor' => 'email'` to `config.php`. New settings are documented in
+`config-sample.php`.
+
+---
+
 ## [3.6] — 22 December 2026
 
 ### Added
