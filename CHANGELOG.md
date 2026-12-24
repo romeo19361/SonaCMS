@@ -29,6 +29,8 @@ All notable changes to SonaCMS are documented here.
   A screen in active use stays logged in, so long edits aren't lost.
 - **Safer session cookie:** HttpOnly, SameSite=Lax, and Secure on HTTPS.
 - **The login form has a security token** (CSRF), like the admin screens.
+- **The login page no longer shows PHP error messages**, which could reveal
+  server paths to anyone visiting it. Errors still go to the server's error log.
 - **The activity log records** logins, failed logins, lockouts, codes sent,
   wrong codes, emails that failed to send, and lockouts cleared.
 - Limits, codes and trusted devices are stored in
