@@ -91,15 +91,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $page['page_parent'] = slugify($_POST['page_parent'] ?? '');
         $page['content'] = $_POST['content'] ?? '';
 
-        // ── SECURITY: manager-only embed blocks ──────────────────────────────
-        // The 'embed' block outputs raw HTML/JS and is restricted to the manager.
-        // If the current user is NOT the manager, they must not be able to add,
+        // ── SECURITY: developer-only embed blocks ──────────────────────────────
+        // The 'embed' block outputs raw HTML/JS and is restricted to the
+        // developer (the config.php login) since 3.8 — Managers can't use it.
+        // If the current user is NOT the developer, they must not be able to add,
         // change, or remove embed blocks — enforced HERE on the server, not just
         // by hiding the tool in the UI. We take the embed blocks from the
-        // on-disk version of the page (the manager's saved state) and splice
+        // on-disk version of the page (the developer's saved state) and splice
         // them back over whatever the editor submitted, so their embeds are
         // preserved exactly and any editor-introduced embed is discarded.
-        if (!isManager()) {
+        if (!isDeveloper()) {
             $submitted = json_decode($page['content'], true);
             if (is_array($submitted) && isset($submitted['blocks']) && is_array($submitted['blocks'])) {
                 // Drop any embed blocks the editor may have introduced/edited.
@@ -400,10 +401,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 </script>
 
 <script>
-    // Whether the current user is the site MANAGER. Drives manager-only tools
+    // Whether the current user is the DEVELOPER (3.8; was the manager). Drives developer-only tools
     // (the Embed code block). Editors get false, so the block isn't registered
     // for them — and the server independently rejects embed changes from them.
-    const IS_MANAGER = <?php echo isManager() ? 'true' : 'false'; ?>;
+    // Embed (raw HTML) tool: developer only (3.8). Name kept for existing JS.
+    const IS_MANAGER = <?php echo isDeveloper() ? 'true' : 'false'; ?>;
 
     // Existing content from PHP. Older pages may have plain text/HTML saved
     // as a string (from before Editor.js was added) rather than block JSON —

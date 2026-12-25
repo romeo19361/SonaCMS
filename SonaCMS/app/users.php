@@ -22,6 +22,15 @@
 
 require_once __DIR__ . '/paths.php';
 
+// Roles (3.8):
+//   developer — the login in config.php. Everything, including the Embed (raw
+//               HTML) block, full backups with config.php, and creating
+//               Managers. Can't be edited or removed from inside the CMS.
+//   manager   — a users.json account for the site owner. Everything except
+//               Embed blocks, managing other Managers, and config.php in backups.
+//   editor    — pages, authors, files, menus, and content activity.
+//   menus     — the Menus screen only.
+const SONA_ROLE_DEVELOPER = 'developer';
 const SONA_ROLE_MANAGER = 'manager';
 const SONA_ROLE_EDITOR  = 'editor';
 // Kitchen staff: can open the Menus screen and nothing else. Fixed role, no
@@ -31,7 +40,7 @@ const SONA_ROLE_MENUS   = 'menus';
 /** Roles that can be given to accounts stored in users.json. */
 function sonaUserRoles(): array
 {
-    return [SONA_ROLE_EDITOR => 'Editor', SONA_ROLE_MENUS => 'Menus'];
+    return [SONA_ROLE_MANAGER => 'Manager', SONA_ROLE_EDITOR => 'Editor', SONA_ROLE_MENUS => 'Menus'];
 }
 
 /**
@@ -125,7 +134,7 @@ function saveEditor(string $email, string $name, ?string $plainPassword, ?string
     // Guard against colliding with the config manager's email.
     $cfg = sonaConfig();
     if (isset($cfg['admin_email']) && strtolower($cfg['admin_email']) === $email) {
-        return [false, 'That email is reserved for the site manager.'];
+        return [false, 'That email is reserved for the developer login (config.php).'];
     }
 
     $editors = loadEditors();
@@ -189,7 +198,7 @@ function verifyLogin(string $email, string $password): ?array
     $cfg = sonaConfig();
     $checked = false; // did any real password check run? (timing, see below)
 
-    // 1) Config manager (the break-glass super-user)
+    // 1) Config login: the developer (the break-glass super-user)
     if (isset($cfg['admin_email'], $cfg['admin_password_hash'])
         && strtolower($cfg['admin_email']) === $email
         && is_string($cfg['admin_password_hash'])
@@ -198,7 +207,7 @@ function verifyLogin(string $email, string $password): ?array
         return [
             'email' => $cfg['admin_email'],
             'name'  => $cfg['admin_username'] ?? $cfg['admin_email'],
-            'role'  => SONA_ROLE_MANAGER,
+            'role'  => SONA_ROLE_DEVELOPER,
         ];
     }
 
@@ -236,16 +245,37 @@ function currentUserName(): string
     return $_SESSION['user_name'] ?? ($_SESSION['user_email'] ?? '');
 }
 
-/** The logged-in user's role ('manager' | 'editor' | 'menus'), or '' if not set. */
+/** The logged-in user's role ('developer' | 'manager' | 'editor' | 'menus'), or '' if not set. */
 function currentRole(): string
 {
     return $_SESSION['role'] ?? '';
 }
 
-/** True if the current user is the manager. */
+/**
+ * True for manager-level access: a Manager or the Developer. Every screen that
+ * was "manager only" before 3.8 keeps using this.
+ */
 function isManager(): bool
 {
-    return currentRole() === SONA_ROLE_MANAGER;
+    return in_array(currentRole(), [SONA_ROLE_MANAGER, SONA_ROLE_DEVELOPER], true);
+}
+
+/** True only for the config.php login (3.8). */
+function isDeveloper(): bool
+{
+    return currentRole() === SONA_ROLE_DEVELOPER;
+}
+
+/**
+ * Can the current user create, change or remove an account with this role?
+ * The developer can manage every role; a Manager only Editor and Menus logins.
+ */
+function canManageRole(string $role): bool
+{
+    if (isDeveloper()) {
+        return true;
+    }
+    return isManager() && in_array($role, [SONA_ROLE_EDITOR, SONA_ROLE_MENUS], true);
 }
 
 /** True if the current user is a Menus (kitchen) login. */
@@ -258,6 +288,7 @@ function isMenusUser(): bool
 function currentRoleLabel(): string
 {
     return match (currentRole()) {
+        SONA_ROLE_DEVELOPER => 'developer',
         SONA_ROLE_MANAGER => 'manager',
         SONA_ROLE_MENUS   => 'menus',
         default           => 'editor',
@@ -265,8 +296,8 @@ function currentRoleLabel(): string
 }
 
 /**
- * Guard a manager-only page: redirect editors away. Call after auth.php has
- * confirmed the user is logged in.
+ * Guard a manager-level page (Manager or Developer): redirect others away.
+ * Call after auth.php has confirmed the user is logged in.
  */
 function requireManager(): void
 {

@@ -487,16 +487,21 @@ the same file twice reuses the existing copy rather than storing a duplicate.
 
 ### Users, roles, and the activity log
 
-SonaCMS supports multiple people with three roles:
+SonaCMS supports multiple people with four roles:
 
-- The **manager** is the account in your `config.php` (`admin_email` /
-  `admin_password_hash`). It's the super-user, set at install and only
-  changeable by editing `config.php` — so it can never be locked out through
-  the app. There is one manager per site.
-- **Editors** are added by the manager via the **Users** screen (name, email,
-  password). They can log in and edit pages, authors, and files, but can't
-  manage users or view the activity log. Remove an editor and their access ends
-  immediately.
+- The **developer** is the account in your `config.php` (`admin_email` /
+  `admin_password_hash`): whoever builds and looks after the site. It can do
+  everything, it's the only account that can add **Embed** (raw HTML/script)
+  blocks or create Managers, and it can only be changed by editing
+  `config.php`, so it can never be locked out through the app.
+- **Managers** are the site owner's accounts, added by the developer on the
+  **Users** screen. They can do everything else: edit pages, add, reset and
+  remove Editor and Menus logins, reset their own password, see all
+  activity including logins, clear lockouts, and download backups. They can't
+  add, change or remove other Managers, and can't use Embed blocks.
+- **Editors** can edit pages, authors, files and menus, and see the history
+  of content changes. They can't manage users, download backups or see login
+  events.
 - **Menus** logins (only when the Menus feature is on) are for kitchen staff. They land straight on the Menus
   screen and can open nothing else: no pages, files, authors, users or
   backups. They can edit sections and items, upload photos and undo the last
@@ -505,8 +510,22 @@ SonaCMS supports multiple people with three roles:
   hiding links. One shared kitchen login is fine; choose the role when adding
   the user.
 
-The manager-only **Activity** screen shows who created, updated, or deleted
-which page and when. If two people open the same page close together, the
+| | Developer | Manager | Editor | Menus |
+|---|---|---|---|---|
+| Pages, authors, files, menus | ✓ | ✓ | ✓ | menus only |
+| Activity: content changes | ✓ | ✓ | ✓ | – |
+| Activity: logins and user changes | ✓ | ✓ | – | – |
+| Users: Editor and Menus logins | ✓ | ✓ | – | – |
+| Users: Managers | ✓ | own password only | – | – |
+| Backup download | ✓ | ✓ | – | – |
+| Embed (raw HTML) blocks | ✓ | – | – | – |
+
+The **Activity** screen shows who created, updated, or deleted which page and
+when. Managers and the developer can also filter to login events and user
+changes. Every limit above is enforced on the server, not just by hiding
+buttons.
+
+If two people open the same page close together, the
 editor shows a gentle warning so edits don't quietly overwrite each other (it
 never blocks anyone).
 

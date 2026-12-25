@@ -36,10 +36,12 @@ function sonaAdminBar(string $current, string $title, string $extra = ''): void
             $sections[] = ['menus', 'menus.php', 'Menus'];
         }
         $sections[] = ['files', 'files.php', 'Files'];
+        // Everyone except kitchen logins sees Activity (3.8); editors see
+        // content changes only.
+        $sections[] = ['activity', 'activity-log.php', 'Activity'];
     }
     $managerSections = (!$kitchen && isManager()) ? [
         ['users', 'users-admin.php', 'Users'],
-        ['activity', 'activity-log.php', 'Activity'],
         ['backup', 'backup.php', 'Backup'],
     ] : [];
 

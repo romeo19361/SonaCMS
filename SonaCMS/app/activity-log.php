@@ -4,7 +4,10 @@
 // Copyright (c) 2026 Peter Bishop / Tecky
 // SPDX-License-Identifier: MIT
 //
-// Manager-only view of the activity log: who changed which page, and when.
+// Activity log: who changed what, and when.
+//   Editors see content changes only. Managers and the developer also see
+//   login/security and user-account events, with All / Content / Logins
+//   filters (3.8). Menus (kitchen) logins never reach this screen (auth.php).
 
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
@@ -13,10 +16,12 @@ require __DIR__ . '/auth.php';        // enforces login; loads users.php + paths
 require __DIR__ . '/functions.php';   // provides licenseFooterText() used by footer.php
 require __DIR__ . '/activity.php';
 
-// Manager-only — editors can't view the audit trail.
-requireManager();
-
-$entries = readActivity(200);
+$fullView = isManager();
+$view = $fullView ? (string) ($_GET['view'] ?? 'all') : 'content';
+if (!in_array($view, ['all', 'content', 'security'], true)) {
+    $view = 'all';
+}
+$entries = readActivity(200, $view);
 
 /** Human-friendly relative-ish date/time. */
 function fmtActivityTime(string $iso): string
@@ -41,7 +46,16 @@ function fmtActivityTime(string $iso): string
 
     <p class="sona-help">
         A record of changes made in the CMS &mdash; who did what, and when. Newest first.
+        <?php if ($fullView): ?>Login events (sign-ins, failed logins, lockouts, codes) and user changes are only shown to managers.<?php endif; ?>
     </p>
+
+    <?php if ($fullView): ?>
+        <p class="sona-activity-filter">
+            <?php foreach (['all' => 'All', 'content' => 'Content', 'security' => 'Logins &amp; users'] as $k => $label): ?>
+                <a class="sona-nav-btn<?php echo $view === $k ? ' is-current' : ''; ?>" href="?view=<?php echo $k; ?>"<?php echo $view === $k ? ' aria-current="page"' : ''; ?>><?php echo $label; ?></a>
+            <?php endforeach; ?>
+        </p>
+    <?php endif; ?>
 
     <table class="sona-table">
         <thead>
@@ -49,7 +63,7 @@ function fmtActivityTime(string $iso): string
             <th>When</th>
             <th>Who</th>
             <th>Action</th>
-            <th>Page</th>
+            <th>Item</th>
         </tr>
         </thead>
         <tbody>

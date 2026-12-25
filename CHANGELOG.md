@@ -4,6 +4,40 @@ All notable changes to SonaCMS are documented here.
 
 ---
 
+## [3.8] — 25 December 2026
+
+### Changed: four roles
+
+- **Developer** (new name for the login in `config.php`). Whoever builds
+  and looks after the site. Everything, and the only account that can add
+  **Embed** (raw HTML/script) blocks or create Managers. Can't be changed or
+  removed from inside the CMS, so it's always the way back in.
+- **Manager** (new, an account on the Users screen) for the site owner.
+  Everything else: pages, all activity including logins, backups, clearing
+  lockouts, and adding, resetting and removing Editor and Menus logins. A
+  Manager can reset their own password, but can't add, change or remove
+  other Managers, and can't use Embed blocks. Login codes go to their own
+  email.
+- **Editors** can now open **Activity** and see the history of content
+  changes. Login events and user changes stay with Managers and the
+  developer, and a flood of failed logins can't push page history off an
+  editor's screen.
+- **Activity** has All / Content / Logins & users filters for Managers and
+  the developer. Adding and removing users is now logged too.
+- **Menus** logins are unchanged.
+- All limits are enforced on the server, not just by hiding buttons.
+
+### Upgrading
+
+Copy the `SonaCMS/` folder (keep your `config.php`) as usual. Your
+`config.php` login becomes the Developer automatically and existing users
+keep their roles. Existing Embed blocks stay on their pages; only the
+developer can add or change them. To hand a site owner their own access, log
+in as the developer and add them on the Users screen with the **Manager**
+role.
+
+---
+
 ## [3.7] — 24 December 2026
 
 ### Security

@@ -31,7 +31,7 @@ ini_set('display_errors', 1);
 require __DIR__ . '/auth.php';        // enforces login; loads paths.php + users.php
 require __DIR__ . '/functions.php';   // licenseFooterText() for the footer
 
-// Manager only. Editors don't get the whole site (with everyone's hashes).
+// Managers and the developer only. Editors don't get the whole site (with everyone's hashes).
 requireManager();
 
 $config = require __DIR__ . '/../config.php';
@@ -99,7 +99,7 @@ if (($_GET['action'] ?? '') === 'download') {
     $excludeNames = ['.DS_Store', 'Thumbs.db'];
 
     // config.php is deliberately kept OUT of the backup. It is the only file
-    // holding plaintext secrets (manager hash, SMTP credentials, payment/API
+    // holding plaintext secrets (developer hash, SMTP credentials, payment/API
     // keys), so excluding it means the zip carries no passwords or keys and is
     // safe to store or hand off. The bundled config-sample.php + HANDOVER.txt
     // cover rebuilding it on restore. Matched by CANONICAL path (not basename)
