@@ -53,12 +53,26 @@ function logActivity(string $action, string $target, array $extra = []): void
 }
 
 /**
+ * Is this a login/security or user-account entry? Those are for managers and
+ * the developer only (3.8). Every login event from 3.7 uses target 'login';
+ * user-account changes use target 'users'. Everything else is content.
+ */
+function sonaIsSecurityEntry(array $e): bool
+{
+    return in_array((string) ($e['target'] ?? ''), ['login', 'users'], true);
+}
+
+/**
  * Read recent activity entries, newest first.
  *
- * @param int $limit max entries to return (default 200)
+ * @param int    $limit max entries to return (default 200)
+ * @param string $only  'all' (default), 'content' (no security entries) or
+ *                      'security' (only security entries). Filtering happens
+ *                      before the limit, so a flood of failed logins can't push
+ *                      content history off an editor's screen.
  * @return array list of entry arrays
  */
-function readActivity(int $limit = 200): array
+function readActivity(int $limit = 200, string $only = 'all'): array
 {
     $path = activityLogPath();
     if (!is_file($path)) {
@@ -73,9 +87,16 @@ function readActivity(int $limit = 200): array
     $out = [];
     foreach ($lines as $line) {
         $rec = json_decode($line, true);
-        if (is_array($rec)) {
-            $out[] = $rec;
+        if (!is_array($rec)) {
+            continue;
         }
+        if ($only === 'content' && sonaIsSecurityEntry($rec)) {
+            continue;
+        }
+        if ($only === 'security' && !sonaIsSecurityEntry($rec)) {
+            continue;
+        }
+        $out[] = $rec;
         if (count($out) >= $limit) {
             break;
         }

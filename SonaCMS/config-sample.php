@@ -29,8 +29,12 @@ return [
     // Defaults to 'UTC' if omitted or invalid.
     'timezone'            => 'Australia/Sydney',
 
-    // ── Admin login ──────────────────────────────────────────────────────
-    // The username and password you'll use to log in at /SonaCMS/.
+    // ── Developer login ──────────────────────────────────────────────────
+    // The login at /SonaCMS/ for whoever builds and looks after the site.
+    // This account is the "Developer": it can do everything (including Embed
+    // HTML blocks and creating Managers), and it can't be changed or removed
+    // from inside the CMS, so it's always the way back in. Site owners get a
+    // Manager account on the Users screen instead (3.8).
     'admin_username'      => 'admin',
     'admin_email'         => 'you@example.com',
 
@@ -45,8 +49,8 @@ return [
     // ── Login security (3.7) ─────────────────────────────────────────────
     // Login attempts are always limited: 5 wrong passwords in 15 minutes
     // locks that account for 15 minutes (doubling for repeat lockouts). The
-    // manager can clear lockouts on the Users screen. If the manager is locked
-    // out, delete assets/content/security/attempts.json on the server.
+    // developer or a Manager can clear lockouts on the Users screen. If you're
+    // locked out, delete assets/content/security/attempts.json on the server.
     //
     // Login codes by email: after the password, everyone enters a 6-digit code
     // emailed to them. Needs working email (see "Email sending" below).

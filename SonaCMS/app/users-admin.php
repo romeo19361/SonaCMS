@@ -17,8 +17,13 @@ require __DIR__ . '/functions.php';
 require_once __DIR__ . '/security.php';
 require_once __DIR__ . '/activity.php';
 
-// Manager-only. Editors are bounced back to the dashboard.
+// Manager and Developer only. Editors are bounced back to the dashboard.
+// A Manager can add, reset and remove Editor and Menus logins, and reset
+// their own password; only the Developer can create, change or remove
+// Managers (3.8). All of this is checked here, not just hidden in the form.
 requireManager();
+
+$roleNames = sonaUserRoles();
 
 $message = null;
 $error   = null;
@@ -38,19 +43,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($role === SONA_ROLE_MENUS && !sonaFeature('menus')) {
                 $role = SONA_ROLE_EDITOR; // Menus feature off: no Menus logins
             }
-            [$ok, $why] = saveEditor($email, $name, $pass, $role);
-            if ($ok) {
-                $message = $role === SONA_ROLE_MENUS ? "Menus login saved." : "Editor saved.";
+            // "Add" also updates an existing account with the same email, so
+            // check the role it already has as well as the one requested.
+            $existing = findEditorByEmail($email);
+            $existingRole = $existing ? sonaNormaliseRole($existing['role'] ?? null) : null;
+            if (!canManageRole($role) || ($existingRole !== null && !canManageRole($existingRole))) {
+                $error = 'Only the developer can add or change Manager accounts.';
             } else {
-                $error = $why;
+                [$ok, $why] = saveEditor($email, $name, $pass, $role);
+                if ($ok) {
+                    logActivity('saved user ' . strtolower($email) . ' (' . $role . ')', 'users');
+                    $message = $roleNames[$role] . ' saved.';
+                } else {
+                    $error = $why;
+                }
             }
         } elseif ($action === 'reset') {
             // Reset an existing editor's password (name kept)
             $email = trim($_POST['email'] ?? '');
             $pass  = $_POST['password'] ?? '';
             $existing = findEditorByEmail($email);
+            $isSelf = $existing && strtolower($existing['email']) === strtolower(currentUserEmail());
             if (!$existing) {
-                $error = "No such editor.";
+                $error = "No such user.";
+            } elseif (!$isSelf && !canManageRole(sonaNormaliseRole($existing['role'] ?? null))) {
+                $error = 'Only the developer can reset a Manager\'s password.';
             } else {
                 [$ok, $why] = saveEditor($email, $existing['name'] ?? $email, $pass);
                 if ($ok) {
@@ -61,11 +78,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         } elseif ($action === 'delete') {
             $email = trim($_POST['email'] ?? '');
-            if (removeEditor($email)) {
+            $existing = findEditorByEmail($email);
+            if (!$existing) {
+                $error = "No such user.";
+            } elseif (strtolower($existing['email']) === strtolower(currentUserEmail())) {
+                $error = "You can't remove your own account.";
+            } elseif (!canManageRole(sonaNormaliseRole($existing['role'] ?? null))) {
+                $error = 'Only the developer can remove a Manager.';
+            } elseif (removeEditor($email)) {
                 sonaForgetDevices($email);
-                $message = "Editor removed.";
+                logActivity('removed user ' . strtolower($email), 'users');
+                $message = "User removed.";
             } else {
-                $error = "Could not remove that editor.";
+                $error = "Could not remove that user.";
             }
         } elseif ($action === 'clear_lockouts') {
             $n = sonaThrottleClearAll();
@@ -135,10 +160,11 @@ $csrf = htmlspecialchars($_SESSION['csrf_token']);
     <?php endif; ?>
 
     <p class="sona-help">
-        The <strong>site manager</strong> account is set in <code>config.php</code>
-        and isn't listed here. <strong>Editors</strong> can log in and edit pages, but
-        cannot manage users or view the activity log. <strong>Menus</strong> logins
-        (for kitchen staff, when the Menus feature is on) can only edit menus.
+        <strong>Managers</strong> can do everything here except add or change other
+        Managers, and can download backups. <strong>Editors</strong> edit pages and
+        see the history of content changes. <strong>Menus</strong> logins (for kitchen
+        staff, when the Menus feature is on) can only edit menus.
+        <?php if (!isDeveloper()): ?>New Managers are added by your developer.<?php endif; ?>
     </p>
 
     <h3>Add a user</h3>
@@ -149,9 +175,10 @@ $csrf = htmlspecialchars($_SESSION['csrf_token']);
         <input class="sona-input" type="email" name="email"    placeholder="Email address" autocomplete="off" required>
         <input class="sona-input" type="password" name="password" placeholder="Password (min 8 chars)" autocomplete="new-password" required>
         <select class="sona-input" name="role" aria-label="Role">
-            <?php foreach (sonaUserRoles() as $roleKey => $roleName):
-                if ($roleKey === SONA_ROLE_MENUS && !sonaFeature('menus')) continue; ?>
-                <option value="<?php echo htmlspecialchars($roleKey); ?>"><?php echo htmlspecialchars($roleName); ?></option>
+            <?php foreach ($roleNames as $roleKey => $roleName):
+                if ($roleKey === SONA_ROLE_MENUS && !sonaFeature('menus')) continue;
+                if (!canManageRole($roleKey)) continue; ?>
+                <option value="<?php echo htmlspecialchars($roleKey); ?>"<?php echo $roleKey === SONA_ROLE_EDITOR ? ' selected' : ''; ?>><?php echo htmlspecialchars($roleName); ?></option>
             <?php endforeach; ?>
         </select>
         <button type="submit" class="sona-btn">Add user</button>
@@ -169,31 +196,47 @@ $csrf = htmlspecialchars($_SESSION['csrf_token']);
         </tr>
         </thead>
         <tbody>
+        <tr class="sona-user-dev">
+            <td><?php echo htmlspecialchars((string) (sonaConfig()['admin_username'] ?? 'Developer')); ?></td>
+            <td><?php echo isDeveloper() ? htmlspecialchars((string) (sonaConfig()['admin_email'] ?? '')) : '&mdash;'; ?></td>
+            <td>Developer</td>
+            <td></td>
+            <td class="sona-hint">Set in <code>config.php</code></td>
+        </tr>
         <?php if (empty($editors)): ?>
-            <tr><td colspan="5">No users yet. Add one above.</td></tr>
+            <tr><td colspan="5">No other users yet. Add one above.</td></tr>
         <?php else: ?>
-            <?php foreach ($editors as $ed): ?>
+            <?php foreach ($editors as $ed):
+                $edRole = sonaNormaliseRole($ed['role'] ?? null);
+                $edSelf = strtolower($ed['email'] ?? '') === strtolower(currentUserEmail());
+                $canEdit = canManageRole($edRole); ?>
                 <tr>
                     <td><?php echo htmlspecialchars($ed['name'] ?? ''); ?></td>
                     <td><?php echo htmlspecialchars($ed['email'] ?? ''); ?></td>
-                    <td><?php echo htmlspecialchars(sonaUserRoles()[sonaNormaliseRole($ed['role'] ?? null)]); ?></td>
+                    <td><?php echo htmlspecialchars($roleNames[$edRole]); ?><?php echo $edSelf ? ' (you)' : ''; ?></td>
                     <td><?php echo htmlspecialchars(!empty($ed['created']) ? date('j M Y', strtotime($ed['created'])) : ''); ?></td>
                     <td class="sona-actions sona-users-actions">
+                        <?php if (!$canEdit && !$edSelf): ?>
+                            <span class="sona-hint">Changed by your developer</span>
+                        <?php else: ?>
                         <!-- Reset password (inline) -->
-                        <form method="POST" class="sona-inline-reset" onsubmit="return confirm('Set a new password for this editor?');">
+                        <form method="POST" class="sona-inline-reset" onsubmit="return confirm('Set a new password for this user?');">
                             <input type="hidden" name="action" value="reset">
                             <input type="hidden" name="email" value="<?php echo htmlspecialchars($ed['email']); ?>">
                             <input type="hidden" name="csrf_token" value="<?php echo $csrf; ?>">
                             <input class="sona-input sona-input--sm" type="password" name="password" placeholder="New password" autocomplete="new-password" required>
                             <button type="submit" class="sona-btn">Reset</button>
                         </form>
+                        <?php if ($canEdit && !$edSelf): ?>
                         <!-- Remove -->
-                        <form method="POST" onsubmit="return confirm('Remove this editor? They will no longer be able to log in.');">
+                        <form method="POST" onsubmit="return confirm('Remove this user? They will no longer be able to log in. Their pages stay.');">
                             <input type="hidden" name="action" value="delete">
                             <input type="hidden" name="email" value="<?php echo htmlspecialchars($ed['email']); ?>">
                             <input type="hidden" name="csrf_token" value="<?php echo $csrf; ?>">
                             <button type="submit" class="sona-btn sona-btn--danger">Remove</button>
                         </form>
+                        <?php endif; ?>
+                        <?php endif; ?>
                     </td>
                 </tr>
             <?php endforeach; ?>
